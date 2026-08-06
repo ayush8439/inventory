@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Attendance & Leave | Mobile Hub, Modinagar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+  <script src="inventory.js"></script>
+  <script src="app.js"></script>
+  <style>
+    /* Calendar Grid Styles */
+    .att-cal-grid { display:grid; grid-template-columns: repeat(7, 1fr); gap:1px; background:var(--border-color); }
+    .att-cal-header { display:grid; grid-template-columns: repeat(7, 1fr); background:var(--primary); color:#fff; font-weight:700; font-size:12px; text-align:center; }
+    .att-cal-header div { padding:10px 0; }
+    .att-cal-cell { padding:8px 4px; text-align:center; background:var(--card-bg); min-height:60px; transition: transform 0.15s ease, box-shadow 0.15s ease; position:relative; }
+    .att-cal-cell:hover { transform:scale(1.04); box-shadow:0 4px 12px rgba(0,0,0,0.1); z-index:2; }
+    .att-cal-cell .day-num { font-weight:700; font-size:15px; }
+    .att-cal-cell .day-emoji { font-size:14px; margin-top:2px; }
+    .att-cal-cell .day-label { font-size:9px; font-weight:600; letter-spacing:0.5px; }
+    .att-cal-cell.today { border:2px solid var(--primary); border-radius:var(--radius-sm); }
+    .att-cal-cell.empty { background:var(--bg-secondary); min-height:auto; }
+
+    /* Leave card styles */
+    .leave-card { padding:16px; border-radius:var(--radius-md); background:var(--bg-secondary); border:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:flex-start; gap:12px; transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .leave-card:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,0.08); }
+    .leave-status-badge { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700; letter-spacing:0.3px; }
+    .leave-status-pending { background:rgba(245,158,11,0.15); color:#f59e0b; }
+    .leave-status-approved { background:rgba(16,185,129,0.15); color:#10b981; }
+    .leave-status-rejected { background:rgba(239,68,68,0.15); color:#ef4444; }
+
+    /* Summary stat pill */
+    .att-stat-pill { font-size:13px; font-weight:700; padding:6px 14px; border-radius:8px; display:inline-flex; align-items:center; gap:6px; }
+
+    /* Month nav */
+    .month-nav { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+    .month-label { font-family:var(--font-heading); font-weight:800; font-size:18px; }
+
+    /* Blocked date info */
+    .blocked-date-info { display:flex; align-items:center; gap:8px; padding:10px 14px; border-radius:var(--radius-md); background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.25); font-size:12px; color:#f59e0b; font-weight:600; margin-bottom:16px; }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">📱</div>
+      <div class="logo-text" style="font-size:16px;">Mobile <span>Hub</span>, Modinagar</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+      <a href="inventory.html" class="nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+      <a href="add-device.html" class="nav-item"><i class="ri-add-circle-line"></i> Add Device & Sales</a>
+      <a href="customers.html" class="nav-item"><i class="ri-user-shared-line"></i> Customer Management</a>
+      <a href="invoice.html" class="nav-item"><i class="ri-file-paper-2-line"></i> Tax Invoice Generator</a>
+      <a href="gps-attendance.html" class="nav-item"><i class="ri-map-pin-user-line"></i> GPS Attendance</a>
+      <a href="staff-attendance.html" class="nav-item active"><i class="ri-calendar-check-line"></i> My Attendance</a>
+      <a href="staff-payroll.html" class="nav-item admin-only"><i class="ri-user-star-line"></i> Attendance & Payroll</a>
+      <a href="finance.html" class="nav-item"><i class="ri-bank-card-line"></i> Finance & EMI</a>
+      <a href="activity.html" class="nav-item admin-only"><i class="ri-history-line"></i> Activity Logs</a>
+      <a href="settings.html" class="nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="avatar"><i class="ri-user-3-line"></i></div>
+        <div class="user-info">
+          <div class="user-name">Loading...</div>
+          <div class="user-role">USER</div>
+        </div>
+        <button onclick="AuthManager.logout()" class="icon-btn" title="Logout" style="width:32px; height:32px;"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Sticky Header -->
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menu-toggle-btn"><i class="ri-menu-line"></i></button>
+        <h1 class="page-title">My Attendance & Leave</h1>
+      </div>
+      <div class="header-actions">
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content">
+
+      <!-- Tab Switcher -->
+      <div style="display:flex; flex-wrap:wrap; gap:10px; max-width:1000px; margin:0 auto 20px;">
+        <button class="btn btn-primary" id="tab-btn-calendar" style="flex:1; min-width:220px;">
+          <i class="ri-calendar-check-line"></i> My Attendance Calendar
+        </button>
+        <button class="btn btn-secondary" id="tab-btn-leave" style="flex:1; min-width:220px;">
+          <i class="ri-file-list-3-line"></i> Apply for Leave
+        </button>
+      </div>
+
+      <!-- SECTION 1: MY ATTENDANCE CALENDAR -->
+      <div class="glass-card" id="section-calendar" style="max-width: 1000px; margin:0 auto;">
+        
+        <div class="section-header" style="margin-bottom:16px;">
+          <div>
+            <div class="section-title"><i class="ri-calendar-check-line" style="color:var(--primary);"></i> My Attendance Calendar</div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">View your attendance records month by month.</p>
+          </div>
+        </div>
+
+        <!-- Month Navigator -->
+        <div class="month-nav">
+          <button class="btn btn-secondary btn-sm" id="cal-prev-month"><i class="ri-arrow-left-s-line"></i> Prev</button>
+          <div class="month-label" id="cal-month-label">August 2026</div>
+          <button class="btn btn-secondary btn-sm" id="cal-next-month">Next <i class="ri-arrow-right-s-line"></i></button>
+        </div>
+
+        <!-- Attendance Summary Row -->
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;" id="cal-summary-row">
+          <span class="att-stat-pill" style="background:rgba(16,185,129,0.15); color:#10b981;">✅ Present: <span id="cal-present-count">0</span></span>
+          <span class="att-stat-pill" style="background:rgba(239,68,68,0.15); color:#ef4444;">❌ Absent: <span id="cal-absent-count">0</span></span>
+          <span class="att-stat-pill" style="background:rgba(245,158,11,0.15); color:#f59e0b;">⚠️ Half Day: <span id="cal-halfday-count">0</span></span>
+          <span class="att-stat-pill" style="background:rgba(59,130,246,0.15); color:#3b82f6;">🏖️ Leave: <span id="cal-leave-count">0</span></span>
+        </div>
+
+        <!-- Calendar Grid -->
+        <div style="border:1px solid var(--border-color); border-radius:var(--radius-md); overflow:hidden;">
+          <div class="att-cal-header">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+          <div id="cal-days-grid" class="att-cal-grid">
+            <!-- Dynamically Rendered -->
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div style="display:flex; gap:14px; flex-wrap:wrap; margin-top:14px; padding:10px; border-radius:var(--radius-sm); background:var(--bg-secondary);">
+          <span style="font-size:11px; display:flex; align-items:center; gap:4px;"><span style="width:12px; height:12px; border-radius:3px; background:rgba(16,185,129,0.35);"></span> Present</span>
+          <span style="font-size:11px; display:flex; align-items:center; gap:4px;"><span style="width:12px; height:12px; border-radius:3px; background:rgba(239,68,68,0.35);"></span> Absent</span>
+          <span style="font-size:11px; display:flex; align-items:center; gap:4px;"><span style="width:12px; height:12px; border-radius:3px; background:rgba(245,158,11,0.35);"></span> Half Day</span>
+          <span style="font-size:11px; display:flex; align-items:center; gap:4px;"><span style="width:12px; height:12px; border-radius:3px; background:rgba(59,130,246,0.35);"></span> Leave</span>
+          <span style="font-size:11px; display:flex; align-items:center; gap:4px;"><span style="width:12px; height:12px; border-radius:3px; border:2px solid var(--primary);"></span> Today</span>
+        </div>
+
+      </div>
+
+      <!-- SECTION 2: LEAVE APPLICATION -->
+      <div class="glass-card" id="section-leave" style="max-width: 1000px; margin:0 auto; display:none;">
+        
+        <div class="section-header" style="margin-bottom:16px;">
+          <div>
+            <div class="section-title"><i class="ri-file-list-3-line" style="color:var(--primary);"></i> Apply for Leave</div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">Submit a leave request for admin approval.</p>
+          </div>
+        </div>
+
+        <!-- Blocked date warning -->
+        <div class="blocked-date-info">
+          <i class="ri-error-warning-line" style="font-size:18px;"></i>
+          <span>Note: You cannot apply for leave for the next 2 days from today. Minimum leave date is <strong id="min-leave-date-display"></strong>.</span>
+        </div>
+
+        <!-- Leave Application Form -->
+        <div style="padding:20px; border-radius:var(--radius-lg); background:var(--bg-secondary); border:1px solid var(--border-color); margin-bottom:24px;">
+          <div style="font-family:var(--font-heading); font-weight:700; font-size:16px; margin-bottom:14px;">
+            <i class="ri-add-circle-line" style="color:var(--primary);"></i> New Leave Application
+          </div>
+          <form id="leave-application-form" class="form-grid">
+            
+            <div class="form-group">
+              <label class="form-label">From Date <span class="required">*</span></label>
+              <input type="date" id="leave-from-date" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">To Date <span class="required">*</span></label>
+              <input type="date" id="leave-to-date" class="form-control" required />
+            </div>
+
+            <div class="form-group full-width">
+              <label class="form-label">Reason for Leave <span class="required">*</span></label>
+              <input type="text" id="leave-reason" class="form-control" placeholder="e.g. Family function, Medical appointment, Personal work..." required />
+            </div>
+
+            <div class="form-group full-width" style="display:flex; justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary"><i class="ri-send-plane-line"></i> Submit Leave Request</button>
+            </div>
+
+          </form>
+        </div>
+
+        <!-- My Leave Applications List -->
+        <div>
+          <div style="font-family:var(--font-heading); font-weight:700; font-size:16px; margin-bottom:14px;">
+            <i class="ri-list-check-2" style="color:var(--primary);"></i> My Leave Applications
+          </div>
+          <div id="my-leave-list" style="display:flex; flex-direction:column; gap:12px;">
+            <!-- Dynamically Rendered -->
+          </div>
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bottom-nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+    <a href="inventory.html" class="bottom-nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+    <a href="add-device.html" class="bottom-nav-item"><i class="ri-add-circle-line"></i> Add</a>
+    <a href="staff-attendance.html" class="bottom-nav-item active"><i class="ri-calendar-check-line"></i> Attendance</a>
+    <a href="staff-payroll.html" class="bottom-nav-item admin-only"><i class="ri-user-star-line"></i> Payroll</a>
+    <a href="settings.html" class="bottom-nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+  </nav>
+
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    if (!AuthManager.requireAuth()) return;
+    const currentUser = AuthManager.currentUser;
+    if (!currentUser) return;
+    App.highlightNav("staff-attendance.html");
+
+    if (window.initFirebaseSystem) {
+      await window.initFirebaseSystem();
+    }
+
+    const todayStr = new Date().toISOString().split("T")[0];
+
+    // Calculate minimum leave date: current date + 3 days (cannot apply for next 2 dates)
+    const minLeaveDate = new Date();
+    minLeaveDate.setDate(minLeaveDate.getDate() + 3);
+    const minLeaveDateStr = minLeaveDate.toISOString().split("T")[0];
+
+    // Set min dates on inputs
+    document.getElementById("leave-from-date").setAttribute("min", minLeaveDateStr);
+    document.getElementById("leave-to-date").setAttribute("min", minLeaveDateStr);
+    document.getElementById("leave-from-date").value = minLeaveDateStr;
+    document.getElementById("leave-to-date").value = minLeaveDateStr;
+
+    // Display the minimum allowed date
+    const minDateFormatted = minLeaveDate.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    document.getElementById("min-leave-date-display").textContent = minDateFormatted;
+
+    // Sync to-date when from-date changes
+    document.getElementById("leave-from-date").addEventListener("change", () => {
+      const fromVal = document.getElementById("leave-from-date").value;
+      const toInput = document.getElementById("leave-to-date");
+      if (toInput.value < fromVal) {
+        toInput.value = fromVal;
+      }
+      toInput.setAttribute("min", fromVal);
+    });
+
+    // ---- ATTENDANCE CALENDAR ----
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+
+    const renderCalendar = async () => {
+      const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      document.getElementById("cal-month-label").textContent = `${monthNames[calMonth]} ${calYear}`;
+
+      const allAttendance = await window.DB_Adapter.getAttendance();
+      const allGps = await window.DB_Adapter.getGpsAttendance();
+
+      const staffAtt = allAttendance.filter(a => 
+        a.staffId === currentUser.id || a.staffId === currentUser.username || a.username === currentUser.username || a.username === currentUser.id
+      );
+
+      const staffGps = allGps.filter(g => 
+        g.userId === currentUser.id || g.userId === currentUser.username || g.username === currentUser.username || g.username === currentUser.id
+      );
+
+      // Build attendance map
+      const attMap = {};
+      staffAtt.forEach(a => { if (a.date) attMap[a.date] = a.status; });
+      staffGps.forEach(g => {
+        if (g.date && !attMap[g.date]) {
+          attMap[g.date] = "Present";
+        }
+      });
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+      let presentCount = 0, absentCount = 0, halfDayCount = 0, leaveCount = 0;
+
+      const calGrid = document.getElementById("cal-days-grid");
+      let cells = "";
+
+      // Empty cells before 1st
+      for (let e = 0; e < firstDay; e++) {
+        cells += `<div class="att-cal-cell empty"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const status = attMap[dateStr] || "";
+        const isToday = dateStr === todayStr;
+
+        let bgColor = "var(--card-bg)";
+        let textColor = "var(--text-main)";
+        let emoji = "";
+
+        const statusUpper = (status || "").toUpperCase();
+        if (statusUpper === "PRESENT") {
+          bgColor = "rgba(16, 185, 129, 0.2)"; textColor = "#10b981"; emoji = "✅"; presentCount++;
+        } else if (statusUpper === "ABSENT") {
+          bgColor = "rgba(239, 68, 68, 0.2)"; textColor = "#ef4444"; emoji = "❌"; absentCount++;
+        } else if (statusUpper === "HALF DAY") {
+          bgColor = "rgba(245, 158, 11, 0.2)"; textColor = "#f59e0b"; emoji = "⚠️"; halfDayCount++;
+        } else if (statusUpper === "LEAVE") {
+          bgColor = "rgba(59, 130, 246, 0.2)"; textColor = "#3b82f6"; emoji = "🏖️"; leaveCount++;
+        }
+
+        cells += `
+          <div class="att-cal-cell ${isToday ? 'today' : ''}" style="background:${bgColor};" title="${dateStr}: ${status || 'No Record'}">
+            <div class="day-num" style="color:${textColor};">${d}</div>
+            <div class="day-emoji">${emoji}</div>
+            <div class="day-label" style="color:${textColor};">${status ? status.toUpperCase().slice(0,3) : ''}</div>
+          </div>
+        `;
+      }
+
+      calGrid.innerHTML = cells;
+
+      document.getElementById("cal-present-count").textContent = presentCount;
+      document.getElementById("cal-absent-count").textContent = absentCount;
+      document.getElementById("cal-halfday-count").textContent = halfDayCount;
+      document.getElementById("cal-leave-count").textContent = leaveCount;
+    };
+
+    renderCalendar();
+
+    document.getElementById("cal-prev-month").addEventListener("click", () => {
+      calMonth--;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      renderCalendar();
+    });
+
+    document.getElementById("cal-next-month").addEventListener("click", () => {
+      calMonth++;
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    });
+
+    // ---- LEAVE APPLICATION ----
+    const renderMyLeaves = async () => {
+      const allLeaves = await window.DB_Adapter.getLeaveRequests();
+      const myLeaves = allLeaves.filter(l => l.staffId === currentUser.id);
+
+      const listEl = document.getElementById("my-leave-list");
+
+      if (myLeaves.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state" style="padding:32px; text-align:center;">
+            <i class="ri-calendar-todo-line" style="font-size:40px; color:var(--text-muted); display:block; margin-bottom:8px;"></i>
+            <div style="font-weight:600; color:var(--text-muted);">No leave applications yet</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Use the form above to apply for leave.</div>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = myLeaves.map(leave => {
+        const statusClass = leave.status === "Approved" ? "leave-status-approved" : 
+                           leave.status === "Rejected" ? "leave-status-rejected" : "leave-status-pending";
+        const statusIcon = leave.status === "Approved" ? "✅" : 
+                          leave.status === "Rejected" ? "❌" : "🟡";
+        
+        const fromDate = new Date(leave.fromDate).toLocaleDateString("en-IN", { day:"numeric", month:"short", year:"numeric" });
+        const toDate = new Date(leave.toDate).toLocaleDateString("en-IN", { day:"numeric", month:"short", year:"numeric" });
+        const appliedAt = new Date(leave.appliedAt).toLocaleDateString("en-IN", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
+
+        // Calculate number of days
+        const daysDiff = Math.ceil((new Date(leave.toDate) - new Date(leave.fromDate)) / (1000 * 60 * 60 * 24)) + 1;
+
+        const deleteBtn = leave.status === "Pending" 
+          ? `<button class="action-btn danger" onclick="deleteMyLeave('${leave.id}')" title="Cancel Request"><i class="ri-delete-bin-line"></i> Cancel</button>` 
+          : '';
+
+        return `
+          <div class="leave-card">
+            <div style="flex:1;">
+              <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
+                <span class="leave-status-badge ${statusClass}">${statusIcon} ${leave.status}</span>
+                <span style="font-size:11px; color:var(--text-muted);">${daysDiff} day${daysDiff > 1 ? 's' : ''}</span>
+              </div>
+              <div style="font-weight:700; font-size:14px; margin-bottom:4px;">
+                <i class="ri-calendar-line" style="color:var(--primary);"></i> ${fromDate} — ${toDate}
+              </div>
+              <div style="font-size:13px; color:var(--text-muted); margin-bottom:4px;">
+                <i class="ri-chat-quote-line"></i> ${leave.reason}
+              </div>
+              ${leave.adminRemarks ? `<div style="font-size:12px; color:var(--primary); font-weight:600; margin-top:4px;"><i class="ri-admin-line"></i> Admin: ${leave.adminRemarks}</div>` : ''}
+              <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">Applied: ${appliedAt}</div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:flex-start;">
+              ${deleteBtn}
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    renderMyLeaves();
+
+    // Submit Leave Request
+    document.getElementById("leave-application-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const fromDate = document.getElementById("leave-from-date").value;
+      const toDate = document.getElementById("leave-to-date").value;
+      const reason = document.getElementById("leave-reason").value.trim();
+
+      // Validate dates are not within the next 2 days
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const minAllowed = new Date(today);
+      minAllowed.setDate(minAllowed.getDate() + 3);
+
+      const fromDateObj = new Date(fromDate);
+      fromDateObj.setHours(0, 0, 0, 0);
+
+      if (fromDateObj < minAllowed) {
+        App.showToast("❌ You cannot apply for leave within the next 2 days from today. Minimum date: " + minLeaveDateStr, "error");
+        return;
+      }
+
+      if (toDate < fromDate) {
+        App.showToast("❌ To Date cannot be before From Date.", "error");
+        return;
+      }
+
+      if (!reason) {
+        App.showToast("❌ Please enter a reason for leave.", "error");
+        return;
+      }
+
+      const leaveObj = {
+        staffId: currentUser.id,
+        staffName: currentUser.name || currentUser.username,
+        fromDate,
+        toDate,
+        reason,
+        status: "Pending",
+        adminRemarks: "",
+        reviewedBy: "",
+        reviewedAt: ""
+      };
+
+      await window.DB_Adapter.saveLeaveRequest(leaveObj);
+
+      await window.DB_Adapter.addLog({
+        user: currentUser.name,
+        username: currentUser.username,
+        role: currentUser.role,
+        action: "Leave Request",
+        details: `Applied for leave from ${fromDate} to ${toDate}: "${reason}"`
+      });
+
+      App.showToast("✅ Leave request submitted successfully! Awaiting admin approval.");
+      document.getElementById("leave-application-form").reset();
+      document.getElementById("leave-from-date").value = minLeaveDateStr;
+      document.getElementById("leave-to-date").value = minLeaveDateStr;
+      renderMyLeaves();
+    });
+
+    // Delete/Cancel Leave
+    window.deleteMyLeave = async (leaveId) => {
+      if (await App.confirm("Are you sure you want to cancel this leave request?")) {
+        await window.DB_Adapter.deleteLeaveRequest(leaveId);
+        App.showToast("Leave request cancelled.");
+        renderMyLeaves();
+      }
+    };
+
+    // ---- TAB SWITCHER ----
+    const tabCal = document.getElementById("tab-btn-calendar");
+    const tabLeave = document.getElementById("tab-btn-leave");
+    const secCal = document.getElementById("section-calendar");
+    const secLeave = document.getElementById("section-leave");
+
+    const setActiveTab = (btn, sec) => {
+      [tabCal, tabLeave].forEach(b => b.className = "btn btn-secondary");
+      [secCal, secLeave].forEach(s => s.style.display = "none");
+      btn.className = "btn btn-primary";
+      sec.style.display = "block";
+    };
+
+    tabCal.addEventListener("click", () => {
+      setActiveTab(tabCal, secCal);
+      renderCalendar();
+    });
+    tabLeave.addEventListener("click", () => {
+      setActiveTab(tabLeave, secLeave);
+      renderMyLeaves();
+    });
+
+    // Initial Load for both tabs
+    await renderCalendar();
+    await renderMyLeaves();
+
+    const refreshStaffAtt = async () => {
+      await renderCalendar();
+      await renderMyLeaves();
+    };
+
+    // Realtime Database Auto-Refresh Listeners
+    if (window.DB_Adapter?.subscribe) {
+      window.DB_Adapter.subscribe('staff_attendance', refreshStaffAtt);
+      window.DB_Adapter.subscribe('leave_requests', refreshStaffAtt);
+    }
+
+    // Window Focus / Visibility Auto-Refresh
+    window.addEventListener("focus", refreshStaffAtt);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshStaffAtt();
+    });
+  });
+</script>
+</body>
+</html>

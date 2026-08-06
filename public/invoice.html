@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tax Invoice Generator | Mobile Hub, Modinagar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+
+  <style>
+    /* Super Attractive & Professional Tax Invoice Design */
+    :root {
+      --inv-primary: #0f172a;
+      --inv-accent: #0284c7;
+      --inv-border: #1e293b;
+      --inv-bg-light: #f8fafc;
+    }
+
+    .invoice-card {
+      background: #ffffff;
+      color: #0f172a;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      border: 2px solid var(--inv-border);
+      border-radius: 4px;
+      padding: 0;
+      max-width: 840px;
+      min-height: 1040px; /* Full Length A4 Page */
+      margin: 0 auto;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.18);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* Top Branding Banner */
+    .inv-top-bar {
+      background: var(--inv-primary);
+      color: #ffffff;
+      padding: 8px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: 'Outfit', sans-serif;
+      letter-spacing: 0.5px;
+    }
+
+    .inv-top-bar .gstin-badge {
+      background: rgba(255,255,255,0.15);
+      padding: 3px 10px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+
+    .inv-header-box {
+      padding: 16px 20px 12px;
+      text-align: center;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border-bottom: 2px solid var(--inv-border);
+      position: relative;
+    }
+
+    .inv-brand-name {
+      font-family: 'Cinzel', serif;
+      font-size: 36px;
+      font-weight: 900;
+      color: var(--inv-primary);
+      letter-spacing: 2px;
+      margin: 0;
+      line-height: 1.0;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+
+    .inv-brand-tagline {
+      font-family: 'Outfit', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--inv-accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+
+    .inv-brand-address {
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .inv-doc-title-bar {
+      background: #f1f5f9;
+      border-top: 1.5px solid var(--inv-border);
+      border-bottom: 2px solid var(--inv-border);
+      text-align: center;
+      padding: 6px 0;
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--inv-primary);
+      text-transform: uppercase;
+    }
+
+    /* Billed To & Meta Grid */
+    .inv-meta-grid {
+      width: 100%;
+      border-collapse: collapse;
+      border-bottom: 2px solid var(--inv-border);
+      font-size: 11px;
+    }
+
+    .inv-meta-grid td {
+      border: 1px solid var(--inv-border);
+      padding: 8px 12px;
+      vertical-align: top;
+    }
+
+    .inv-meta-grid .lbl {
+      font-size: 10px;
+      font-weight: 800;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .inv-meta-grid .val {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--inv-primary);
+      margin-top: 2px;
+    }
+
+    /* Items Table Area */
+    .inv-table-wrapper {
+      position: relative;
+      flex-grow: 1;
+      min-height: 420px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .inv-items-table {
+      width: 100%;
+      border-collapse: collapse;
+      border-bottom: 2px solid var(--inv-border);
+      font-size: 11px;
+      flex-grow: 1;
+    }
+
+    .inv-items-table th {
+      background: var(--inv-primary);
+      color: #ffffff;
+      font-family: 'Outfit', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 8px 10px;
+      border: 1px solid var(--inv-border);
+      text-align: center;
+    }
+
+    .inv-items-table td {
+      border-right: 1px solid var(--inv-border);
+      border-left: 1px solid var(--inv-border);
+      padding: 10px;
+      vertical-align: top;
+      color: #0f172a;
+    }
+
+    /* Watermark Logo */
+    .inv-watermark-logo {
+      position: absolute;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      opacity: 0.08;
+      pointer-events: none;
+      width: 270px;
+      height: 270px;
+      border-radius: 50%;
+      border: 6px solid var(--inv-accent);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 40px var(--inv-accent);
+      background: radial-gradient(circle, rgba(2,132,199,0.2) 0%, rgba(255,255,255,0) 80%);
+    }
+
+    .inv-watermark-logo .mh-text {
+      font-size: 60px;
+      font-weight: 900;
+      color: var(--inv-primary);
+      font-family: 'Cinzel', serif;
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+
+    .inv-watermark-logo .sub-text {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--inv-primary);
+      letter-spacing: 3px;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .inv-total-row td {
+      border-top: 2px solid var(--inv-border);
+      border-bottom: 2px solid var(--inv-border);
+      font-weight: 900;
+      font-size: 13px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    /* Tax Breakup & Footer Grid */
+    .inv-bottom-grid {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+    }
+
+    .inv-bottom-grid td {
+      border: 1px solid var(--inv-border);
+      padding: 8px 10px;
+      vertical-align: top;
+    }
+
+    /* Print Styles */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 3mm 4mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .sidebar, .header, #no-print-controls, .mobile-nav, .theme-toggle {
+        display: none !important;
+      }
+      .app-container, .main-wrapper, .content {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+      }
+      .invoice-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: 288mm !important;
+        border: 2px solid #000 !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+      .inv-items-table th {
+        background: #0f172a !important;
+        color: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">📱</div>
+      <div class="logo-text" style="font-size:16px;">Mobile <span>Hub</span>, Modinagar</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+      <a href="inventory.html" class="nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+      <a href="add-device.html" class="nav-item"><i class="ri-add-circle-line"></i> Add Device & Sales</a>
+      <a href="customers.html" class="nav-item"><i class="ri-user-shared-line"></i> Customer Management</a>
+      <a href="invoice.html" class="nav-item active"><i class="ri-file-paper-2-line"></i> Tax Invoice Generator</a>
+      <a href="gps-attendance.html" class="nav-item"><i class="ri-map-pin-user-line"></i> GPS Attendance</a>
+      <a href="staff-attendance.html" class="nav-item"><i class="ri-calendar-check-line"></i> My Attendance</a>
+      <a href="staff-payroll.html" class="nav-item admin-only"><i class="ri-user-star-line"></i> Attendance & Payroll</a>
+      <a href="finance.html" class="nav-item"><i class="ri-bank-card-line"></i> Finance & EMI</a>
+      <a href="activity.html" class="nav-item admin-only"><i class="ri-history-line"></i> Activity Logs</a>
+      <a href="settings.html" class="nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="avatar"><i class="ri-user-3-line"></i></div>
+        <div class="user-info">
+          <div class="user-name">Loading...</div>
+          <div class="user-role">USER</div>
+        </div>
+        <button onclick="AuthManager.logout()" class="icon-btn" title="Logout" style="width:32px; height:32px;"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Sticky Header -->
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menu-toggle-btn"><i class="ri-menu-line"></i></button>
+        <h1 class="page-title"><i class="ri-file-paper-2-line" style="color:var(--primary);"></i> Tax Invoice Generator</h1>
+      </div>
+      <div class="header-actions" style="display:flex; gap:10px;">
+        <button class="btn btn-secondary" onclick="window.saveInvoiceOnly && window.saveInvoiceOnly()"><i class="ri-save-line"></i> Save Invoice</button>
+        <button class="btn btn-primary" onclick="window.saveAndPrintInvoice && window.saveAndPrintInvoice()"><i class="ri-printer-line"></i> Save & Print</button>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content">
+
+      <!-- Navigation Tab Switcher -->
+      <div class="no-print" style="display:flex; flex-wrap:wrap; gap:10px; max-width:900px; margin:0 auto 20px;">
+        <button class="btn btn-primary" id="tab-btn-generator" style="flex:1; min-width:200px;">
+          <i class="ri-file-add-line"></i> Generate Tax Invoice
+        </button>
+        <button class="btn btn-secondary" id="tab-btn-database" style="flex:1; min-width:200px;">
+          <i class="ri-database-2-line"></i> Invoice History Database
+        </button>
+      </div>
+
+      <!-- SECTION 1: INVOICE GENERATOR -->
+      <div id="section-generator">
+        <!-- Interactive Controls Panel (EMPTY DEFAULTS as requested) -->
+        <div class="glass-card" id="no-print-controls" style="max-width:900px; margin:0 auto 24px; padding:20px;">
+        <div class="section-header" style="margin-bottom:16px;">
+          <div>
+            <div class="section-title"><i class="ri-edit-line" style="color:var(--primary);"></i> Professional Bill Generator Panel</div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">Enter customer and item details below to generate a super attractive, official Tax Invoice.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="autoFillCustomerFromDb()"><i class="ri-user-search-line"></i> Auto-fill Saved Customer</button>
+        </div>
+
+        <form id="invoice-config-form" onsubmit="event.preventDefault(); updateInvoicePreview();">
+          
+          <!-- Customer Details (Empty Default) -->
+          <div style="font-weight:800; font-size:13px; margin-bottom:8px; color:var(--primary);">1. Customer Information</div>
+          <div class="form-grid" style="grid-template-columns: 1fr 1fr 1.5fr; gap:12px; margin-bottom:14px;">
+            <div class="form-group">
+              <label class="form-label">Customer Name</label>
+              <input type="text" id="cfg-cust-name" class="form-control" placeholder="Enter Full Customer Name" value="" oninput="updateInvoicePreview()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Mobile Number</label>
+              <input type="tel" id="cfg-cust-mobile" class="form-control" placeholder="10-Digit Mobile Number" value="" maxlength="10" oninput="updateInvoicePreview()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Customer Address</label>
+              <input type="text" id="cfg-cust-address" class="form-control" placeholder="Complete Address / City" value="" oninput="updateInvoicePreview()" />
+            </div>
+          </div>
+
+          <!-- Invoice Details -->
+          <div style="font-weight:800; font-size:13px; margin-bottom:8px; color:var(--primary);">2. Invoice Metadata</div>
+          <div class="form-grid" style="grid-template-columns: 1fr 1fr 1fr 1fr; gap:12px; margin-bottom:16px;">
+            <div class="form-group">
+              <label class="form-label">Invoice Number</label>
+              <input type="text" id="cfg-inv-no" class="form-control" value="" placeholder="e.g. MH-1001" oninput="updateInvoicePreview()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Invoice Date</label>
+              <input type="date" id="cfg-inv-date" class="form-control" onchange="updateInvoicePreview()" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Payment Mode</label>
+              <select id="cfg-pay-mode" class="form-control" onchange="updateInvoicePreview()">
+                <option value="Cash">Cash Payment</option>
+                <option value="UPI / Online">UPI / Online Transfer</option>
+                <option value="Card">Bank Card</option>
+                <option value="Finance / EMI">Finance / EMI</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tax Calculation Mode</label>
+              <select id="cfg-tax-mode" class="form-control" onchange="updateInvoicePreview()">
+                <option value="18">18% GST (9% CGST + 9% SGST Included)</option>
+                <option value="0">Exempted / Zero GST</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Itemised Products Dynamic Table (Empty Default) -->
+          <div style="border-top:1px dashed var(--border-color); padding-top:14px; margin-top:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <div style="font-weight:800; font-size:13px; color:var(--primary);">3. Items / Products Details</div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="addInvoiceItemRow()"><i class="ri-add-line"></i> + Add Another Item</button>
+            </div>
+
+            <div id="cfg-items-container">
+              <!-- Item Row 1 (Empty Default) -->
+              <div class="form-grid cfg-item-row" style="grid-template-columns: 2fr 1fr 1fr 1.5fr 0.8fr 1.2fr 40px; gap:8px; margin-bottom:8px; align-items:end;">
+                <div class="form-group">
+                  <label class="form-label">Product Name / Model</label>
+                  <input type="text" class="form-control item-name" placeholder="e.g. Vivo V29 5G" value="" oninput="updateInvoicePreview()" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">HSN (Optional)</label>
+                  <input type="text" class="form-control item-hsn" placeholder="e.g. 8517" value="" oninput="updateInvoicePreview()" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Color Variant</label>
+                  <input type="text" class="form-control item-color" placeholder="e.g. Velvet Red" value="" oninput="updateInvoicePreview()" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">IMEI / Serial Number</label>
+                  <input type="text" class="form-control item-imei" placeholder="15-digit IMEI Number" value="" oninput="updateInvoicePreview()" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Qty</label>
+                  <input type="number" class="form-control item-qty" placeholder="1" value="" min="1" oninput="updateInvoicePreview()" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Rate (₹)</label>
+                  <input type="number" class="form-control item-rate" placeholder="0" value="" min="0" oninput="updateInvoicePreview()" style="font-weight:700;" />
+                </div>
+                <div class="form-group">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="removeInvoiceItemRow(this)" style="color:#ef4444; height:38px; width:38px; padding:0;"><i class="ri-delete-bin-line"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+            <button type="button" class="btn btn-secondary" onclick="window.saveInvoiceOnly && window.saveInvoiceOnly()"><i class="ri-save-line"></i> Save Invoice</button>
+            <button type="button" class="btn btn-primary" onclick="window.saveAndPrintInvoice && window.saveAndPrintInvoice()"><i class="ri-printer-line"></i> Save & Print</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- SUPER ATTRACTIVE OFFICIAL TAX INVOICE PREVIEW -->
+      <div id="invoice-print-area">
+        <div class="invoice-card">
+          
+          <div>
+            <!-- Top Dark Bar -->
+            <div class="inv-top-bar">
+              <div class="gstin-badge">GSTIN: <span id="disp-gstin">09BLCPS4022G1Z7</span></div>
+              <div style="text-transform:uppercase; letter-spacing:1px;">ORIGINAL RECIPIENT COPY</div>
+              <div>TEL: +91 8439588304</div>
+            </div>
+
+            <!-- Store Brand Header -->
+            <div class="inv-header-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; max-width:760px; margin:0 auto;">
+                <div style="font-size:38px;">📱</div>
+                <div>
+                  <h1 class="inv-brand-name">MOBILE HUB</h1>
+                  <div class="inv-brand-tagline">DEALS IN MULTI BRAND MOBILES & ACCESSORIES</div>
+                  <div class="inv-brand-address">Mobile Market, Adarsh Nagar, Modinagar - 201204 (U.P.)</div>
+                </div>
+                <div style="font-size:38px;">📲</div>
+              </div>
+            </div>
+
+            <!-- Document Title Bar -->
+            <div class="inv-doc-title-bar">TAX INVOICE / CASH MEMO</div>
+
+            <!-- Billed To & Metadata Grid -->
+            <table class="inv-meta-grid">
+              <tr>
+                <td style="width:60%; background:#fafafa;">
+                  <div class="lbl">BILLED TO (CUSTOMER DETAILS):</div>
+                  <div class="val" id="disp-name" style="font-size:14px; text-transform:uppercase;">---</div>
+                  <div style="font-size:11px; font-weight:700; color:#334155; margin-top:2px;">
+                    <i class="ri-phone-line"></i> Mobile: <span id="disp-mobile" style="font-weight:900; color:#0f172a;">---</span>
+                  </div>
+                  <div style="font-size:11px; color:#475569; margin-top:2px;" id="disp-address">---</div>
+                </td>
+                <td style="width:40%; background:#fafafa;">
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <div>
+                      <div class="lbl">INVOICE NO.</div>
+                      <div class="val" id="disp-inv-no">MH-1001</div>
+                    </div>
+                    <div>
+                      <div class="lbl">INVOICE DATE</div>
+                      <div class="val" id="disp-date">---</div>
+                    </div>
+                  </div>
+                  <div style="margin-top:8px; padding-top:6px; border-top:1px dashed var(--inv-border);">
+                    <div class="lbl">PAYMENT MODE</div>
+                    <div class="val" id="disp-pay-mode" style="color:var(--inv-accent);">Cash Payment</div>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </div>
+
+          <!-- Dynamic Products Table with Watermark -->
+          <div class="inv-table-wrapper">
+            <div class="inv-watermark-logo">
+              <div class="mh-text">MH</div>
+              <div class="sub-text">MOBILE HUB</div>
+            </div>
+
+            <table class="inv-items-table">
+              <thead>
+                <tr>
+                  <th style="width:6%;">S.N.</th>
+                  <th style="width:50%; text-align:left;">DESCRIPTION OF GOODS / PRODUCT</th>
+                  <th style="width:10%;">HSN</th>
+                  <th style="width:8%;">QTY</th>
+                  <th style="width:13%;">RATE (₹)</th>
+                  <th style="width:13%; text-align:right;">AMOUNT (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="disp-items-tbody">
+                <!-- Dynamically Populated -->
+              </tbody>
+              <tfoot>
+                <tr class="inv-total-row">
+                  <td colspan="5" style="text-align:right; font-weight:900;">TOTAL AMOUNT (INCLUSIVE OF GST)</td>
+                  <td style="text-align:right; font-weight:900; font-size:15px; color:#0f172a;" id="disp-total-amount">₹ 0.00</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- Bottom Footer Area -->
+          <div>
+            <!-- Tax Calculation & Payment Note Box -->
+            <table class="inv-bottom-grid">
+              <tr>
+                <td style="width:64%; padding:0;">
+                  <table style="width:100%; border-collapse:collapse; text-align:center;">
+                    <tr style="font-weight:900; background:#f1f5f9; font-size:10px; font-family:'Outfit', sans-serif;">
+                      <td style="border-right:1px solid var(--inv-border); border-bottom:1px solid var(--inv-border); padding:5px;">TAXABLE AMOUNT</td>
+                      <td style="border-right:1px solid var(--inv-border); border-bottom:1px solid var(--inv-border); padding:5px;">CGST</td>
+                      <td style="border-right:1px solid var(--inv-border); border-bottom:1px solid var(--inv-border); padding:5px;">SGST</td>
+                      <td style="border-right:1px solid var(--inv-border); border-bottom:1px solid var(--inv-border); padding:5px;">IGST</td>
+                      <td style="border-bottom:1px solid var(--inv-border); padding:5px;">TOTAL TAXABLE VALUE</td>
+                    </tr>
+                    <tr style="font-weight:800; font-size:9px; color:#475569;">
+                      <td style="border-right:1px solid var(--inv-border); border-bottom:1px solid var(--inv-border);">---</td>
+                      <td style="border-right:1px solid var(--inv-border); border-bottom:1px solid var(--inv-border);" id="hdr-cgst-rate">9%</td>
+                      <td style="border-right:1px solid var(--inv-border); border-bottom:1px solid var(--inv-border);" id="hdr-sgst-rate">9%</td>
+                      <td style="border-right:1px solid var(--inv-border); border-bottom:1px solid var(--inv-border);">---</td>
+                      <td style="border-bottom:1px solid var(--inv-border);">---</td>
+                    </tr>
+                    <tr style="font-weight:900; font-size:11px; font-family:'Outfit', sans-serif;">
+                      <td style="border-right:1px solid var(--inv-border); padding:6px;" id="disp-taxable">0.00</td>
+                      <td style="border-right:1px solid var(--inv-border); padding:6px;" id="disp-cgst">0.00</td>
+                      <td style="border-right:1px solid var(--inv-border); padding:6px;" id="disp-sgst">0.00</td>
+                      <td style="border-right:1px solid var(--inv-border); padding:6px;" id="disp-igst">-</td>
+                      <td style="padding:6px; font-weight:900; color:var(--inv-primary);" id="disp-tax-total">₹ 0.00</td>
+                    </tr>
+                  </table>
+                </td>
+                <td style="width:36%; font-size:10px; font-weight:800; line-height:1.5; background:#fafafa;">
+                  <div style="font-weight:900; text-decoration:underline; font-family:'Outfit', sans-serif; color:var(--inv-primary);">NOTE:-</div>
+                  <div style="margin-top:3px; color:#334155;">PLEASE MAKE CHEQUES / PAYMENTS IN FAVOUR OF</div>
+                  <div style="font-weight:900; font-size:12px; margin-top:3px; font-family:'Outfit', sans-serif; color:var(--inv-primary);">"MOBILE HUB"</div>
+                </td>
+              </tr>
+            </table>
+
+            <!-- Terms & Conditions & Signature -->
+            <table class="inv-bottom-grid">
+              <tr>
+                <td style="width:64%; font-size:9px; line-height:1.5; color:#334155;">
+                  <div style="font-weight:900; text-decoration:underline; color:var(--inv-primary); font-family:'Outfit', sans-serif; font-size:10px;">TERMS & CONDITIONS:-</div>
+                  <div>1. ALL DISPUTES SUBJECT TO GHAZIABAD JURISDICTION ONLY.</div>
+                  <div>2. GOODS ONCE SOLD WILL NOT BE TAKEN BACK OR REPLACED.</div>
+                  <div>3. CONTACT CUSTOMER CARE FOR ANY SERVICE RELATED ISSUE.</div>
+                  <div>4. THERE IS 6 MONTHS WARRANTY ON IN-BOX ACCESSORIES & BATTERY.</div>
+                </td>
+                <td style="width:36%; text-align:center; vertical-align:bottom; padding-bottom:14px; background:#fafafa;">
+                  <div style="font-weight:900; font-size:12px; font-family:'Outfit', sans-serif; margin-bottom:40px; color:var(--inv-primary);">FOR MOBILE HUB</div>
+                  <div style="font-size:9px; font-weight:700; color:#64748b; border-top:1px dashed #cbd5e1; display:inline-block; padding-top:3px; width:80%;">Authorized Signatory</div>
+                </td>
+              </tr>
+            </table>
+          </div>
+
+        </div>
+      </div>
+      </div> <!-- End section-generator -->
+
+      <!-- SECTION 2: INVOICE HISTORY DATABASE -->
+      <div class="glass-card no-print" id="section-database" style="max-width:1000px; margin:0 auto; display:none; padding:20px;">
+        <div class="section-header" style="margin-bottom:16px;">
+          <div>
+            <div class="section-title"><i class="ri-database-2-line" style="color:var(--primary);"></i> Invoice History Database</div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">View, reprint, search, and audit all official Tax Invoices generated by the system.</p>
+          </div>
+        </div>
+
+        <!-- Metrics summary bar -->
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+          <div class="glass-card" style="flex:1; min-width:140px; padding:12px; border:1px solid var(--border-color); text-align:center;">
+            <div style="font-size:10px; color:var(--text-muted); font-weight:800; text-transform:uppercase;">Total Invoices</div>
+            <div id="db-total-count" style="font-size:20px; font-weight:900; color:var(--primary); margin-top:4px;">0</div>
+          </div>
+          <div class="glass-card admin-only" style="flex:1; min-width:180px; padding:12px; border:1px solid var(--border-color); text-align:center;">
+            <div style="font-size:10px; color:var(--text-muted); font-weight:800; text-transform:uppercase;">Total Invoiced Value</div>
+            <div id="db-total-value" style="font-size:20px; font-weight:900; color:#10b981; margin-top:4px;">₹0.00</div>
+          </div>
+        </div>
+
+        <!-- Filters and search row -->
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; background:var(--bg-secondary); padding:10px; border-radius:8px;">
+          <input type="text" id="db-search-input" class="form-control" placeholder="Search by customer name, mobile, invoice #, product, imei..." style="flex:2; min-width:250px; font-size:12px;" />
+          <select id="db-filter-pay-mode" class="form-control" style="width:150px; font-size:12px;" title="Filter by Payment Mode">
+            <option value="All">All Payment Modes</option>
+            <option value="Cash Payment">Cash Payment</option>
+            <option value="UPI / Online Transfer">UPI / Online Transfer</option>
+            <option value="Credit / Debit Card">Credit / Debit Card</option>
+            <option value="Finance / EMI Scheme">Finance / EMI Scheme</option>
+          </select>
+          <select id="db-filter-period" class="form-control" style="width:150px; font-size:12px;" title="Filter by Period">
+            <option value="All">All Periods</option>
+            <option value="today">Today</option>
+            <option value="this-month">This Month</option>
+            <option value="last-month">Last Month</option>
+            <option value="this-quarter">This Quarter</option>
+            <option value="this-fy">This Financial Year</option>
+            <option value="custom">Custom Range</option>
+          </select>
+          <div id="db-custom-date-container" style="display:none; gap:5px; align-items:center;">
+            <input type="date" id="db-start-date" class="form-control" style="width:125px; font-size:12px;" title="Start Date" />
+            <span style="font-size:11px; color:var(--text-muted);">to</span>
+            <input type="date" id="db-end-date" class="form-control" style="width:125px; font-size:12px;" title="End Date" />
+          </div>
+          <select id="db-sort-by" class="form-control" style="width:140px; font-size:12px;" title="Sort invoices">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="valueHigh">Value: High to Low</option>
+            <option value="valueLow">Value: Low to High</option>
+          </select>
+        </div>
+
+        <!-- Live Invoice List Container -->
+        <div id="db-invoice-list-container" style="display:grid; grid-template-columns:1fr; gap:12px;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  AuthManager.requireAuth(false);
+  const currentUser = AuthManager.currentUser;
+  App.highlightNav("invoice.html");
+
+  // Set default Date to today
+  const todayDate = new Date();
+  const dayStr = String(todayDate.getDate()).padStart(2, '0');
+  const monthStr = String(todayDate.getMonth() + 1).padStart(2, '0');
+  const yearStr = todayDate.getFullYear();
+  
+  if (document.getElementById("cfg-inv-date")) {
+    document.getElementById("cfg-inv-date").value = `${yearStr}-${monthStr}-${dayStr}`;
+  }
+
+  // Set auto-generated Invoice No default
+  if (document.getElementById("cfg-inv-no")) {
+    document.getElementById("cfg-inv-no").value = "MH-" + Math.floor(1000 + Math.random() * 9000);
+  }
+
+  // Initial Update Preview
+  updateInvoicePreview();
+});
+
+// Dynamic Item Row Addition
+window.addInvoiceItemRow = () => {
+  const container = document.getElementById("cfg-items-container");
+  if (!container) return;
+
+  const div = document.createElement("div");
+  div.className = "form-grid cfg-item-row";
+  div.style.cssText = "grid-template-columns: 2fr 1fr 1fr 1.5fr 0.8fr 1.2fr 40px; gap:8px; margin-bottom:8px; align-items:end;";
+  div.innerHTML = `
+    <div class="form-group">
+      <input type="text" class="form-control item-name" placeholder="Product Name / Model" value="" oninput="updateInvoicePreview()" />
+    </div>
+    <div class="form-group">
+      <input type="text" class="form-control item-hsn" placeholder="HSN Code" value="" oninput="updateInvoicePreview()" />
+    </div>
+    <div class="form-group">
+      <input type="text" class="form-control item-color" placeholder="Color" value="" oninput="updateInvoicePreview()" />
+    </div>
+    <div class="form-group">
+      <input type="text" class="form-control item-imei" placeholder="IMEI Number" value="" oninput="updateInvoicePreview()" />
+    </div>
+    <div class="form-group">
+      <input type="number" class="form-control item-qty" placeholder="1" value="" min="1" oninput="updateInvoicePreview()" />
+    </div>
+    <div class="form-group">
+      <input type="number" class="form-control item-rate" placeholder="0" value="" min="0" oninput="updateInvoicePreview()" style="font-weight:700;" />
+    </div>
+    <div class="form-group">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="removeInvoiceItemRow(this)" style="color:#ef4444; height:38px; width:38px; padding:0;"><i class="ri-delete-bin-line"></i></button>
+    </div>
+  `;
+  container.appendChild(div);
+  updateInvoicePreview();
+};
+
+// Dynamic Item Row Removal
+window.removeInvoiceItemRow = (btn) => {
+  const row = btn.closest(".cfg-item-row");
+  if (row) {
+    row.remove();
+    updateInvoicePreview();
+  }
+};
+
+// Update Invoice Preview Function
+window.updateInvoicePreview = () => {
+  const name = (document.getElementById("cfg-cust-name")?.value || "").trim();
+  const mobile = (document.getElementById("cfg-cust-mobile")?.value || "").trim();
+  const address = (document.getElementById("cfg-cust-address")?.value || "").trim();
+  const invNo = (document.getElementById("cfg-inv-no")?.value || "").trim() || "MH-1001";
+  const payMode = document.getElementById("cfg-pay-mode")?.value || "Cash Payment";
+
+  const rawDate = document.getElementById("cfg-inv-date")?.value || "";
+  let dateFormatted = "---";
+  if (rawDate) {
+    const parts = rawDate.split("-");
+    if (parts.length === 3) {
+      dateFormatted = `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+  }
+
+  const taxMode = document.getElementById("cfg-tax-mode")?.value || "18";
+
+  // Display Customer Metadata
+  document.getElementById("disp-name").textContent = name || "---";
+  document.getElementById("disp-mobile").textContent = mobile || "---";
+  document.getElementById("disp-address").textContent = address || "---";
+  document.getElementById("disp-inv-no").textContent = invNo;
+  document.getElementById("disp-date").textContent = dateFormatted;
+  document.getElementById("disp-pay-mode").textContent = payMode;
+
+  // Render Items Table Rows
+  const itemRows = document.querySelectorAll(".cfg-item-row");
+  const tbody = document.getElementById("disp-items-tbody");
+  if (!tbody) return;
+
+  let grandTotal = 0;
+  let rowsHtml = "";
+
+  itemRows.forEach((row, idx) => {
+    const iName = row.querySelector(".item-name")?.value.trim() || "";
+    const iHsn = row.querySelector(".item-hsn")?.value.trim() || "";
+    const iColor = row.querySelector(".item-color")?.value.trim() || "";
+    const iImei = row.querySelector(".item-imei")?.value.trim() || "";
+    const iQty = parseInt(row.querySelector(".item-qty")?.value || 0);
+    const iRate = parseFloat(row.querySelector(".item-rate")?.value || 0);
+    const rowAmt = iQty * iRate;
+    grandTotal += rowAmt;
+
+    rowsHtml += `
+      <tr>
+        <td style="text-align:center; font-weight:800;">${idx + 1}</td>
+        <td>
+          <div style="font-weight:900; font-size:13px; color:#0f172a; font-family:'Outfit', sans-serif;">${iName || '---'}</div>
+          ${iColor ? `<div style="font-weight:700; color:#475569; font-size:11px; margin-top:2px;">COLOR: ${iColor}</div>` : ''}
+          ${iImei ? `<div style="font-weight:800; color:#0284c7; font-size:11px; margin-top:2px; font-family:'Outfit', sans-serif;">IMEI: ${iImei}</div>` : ''}
+        </td>
+        <td style="text-align:center; font-weight:700;">${iHsn || '---'}</td>
+        <td style="text-align:center; font-weight:800;">${iQty || 0}</td>
+        <td style="text-align:right; font-weight:800;">₹ ${iRate.toLocaleString('en-IN')}</td>
+        <td style="text-align:right; font-weight:900; font-size:12px;">₹ ${rowAmt.toLocaleString('en-IN')}</td>
+      </tr>
+    `;
+  });
+
+  // Minimum Height padding spacer if rows are few
+  const emptyPadRows = Math.max(0, 4 - itemRows.length);
+  for (let i = 0; i < emptyPadRows; i++) {
+    rowsHtml += `
+      <tr style="height:45px;">
+        <td></td><td></td><td></td><td></td><td></td><td></td>
+      </tr>
+    `;
+  }
+
+  tbody.innerHTML = rowsHtml;
+  document.getElementById("disp-total-amount").textContent = `₹ ${grandTotal.toLocaleString('en-IN', {minimumFractionDigits: 2})}`;
+
+  // Calculate GST Breakup
+  if (taxMode === "18") {
+    const taxable = grandTotal / 1.18;
+    const totalGst = grandTotal - taxable;
+    const cgst = totalGst / 2;
+    const sgst = totalGst / 2;
+
+    document.getElementById("hdr-cgst-rate").textContent = "9%";
+    document.getElementById("hdr-sgst-rate").textContent = "9%";
+
+    document.getElementById("disp-taxable").textContent = `₹ ${taxable.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    document.getElementById("disp-cgst").textContent = `₹ ${cgst.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    document.getElementById("disp-sgst").textContent = `₹ ${sgst.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    document.getElementById("disp-igst").textContent = "-";
+    document.getElementById("disp-tax-total").textContent = `₹ ${grandTotal.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+  } else {
+    document.getElementById("hdr-cgst-rate").textContent = "0%";
+    document.getElementById("hdr-sgst-rate").textContent = "0%";
+
+    document.getElementById("disp-taxable").textContent = `₹ ${grandTotal.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    document.getElementById("disp-cgst").textContent = "₹ 0.00";
+    document.getElementById("disp-sgst").textContent = "₹ 0.00";
+    document.getElementById("disp-igst").textContent = "-";
+    document.getElementById("disp-tax-total").textContent = `₹ ${grandTotal.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+  }
+};
+
+// Auto fill saved customer
+window.autoFillCustomerFromDb = async () => {
+  const todayStr = new Date().toISOString().split("T")[0];
+  const getKey = (mobile, id) => {
+    if (mobile && typeof mobile === 'string' && mobile.trim() && mobile.trim().toUpperCase() !== 'N/A') {
+      return mobile.trim().toUpperCase();
+    }
+    return id;
+  };
+
+  const getCombinedCustomers = async () => {
+    let manualCustomers = [];
+    let sales = [];
+    let finance = [];
+    let credits = [];
+
+    try { manualCustomers = (await window.DB_Adapter.getCustomers()) || []; } catch(e) { console.warn(e); }
+    try { sales = (await window.DB_Adapter.getSalesEntries()) || []; } catch(e) { console.warn(e); }
+    try { finance = (await window.DB_Adapter.getFinanceRecords()) || []; } catch(e) { console.warn(e); }
+    try { credits = (await window.DB_Adapter.getCustomerCredits()) || []; } catch(e) { console.warn(e); }
+
+    const customerMap = {};
+
+    manualCustomers.forEach(c => {
+      if (!c) return;
+      const key = getKey(c.mobileNumber, c.id);
+      customerMap[key] = {
+        id: c.id,
+        name: c.name || "Customer",
+        mobileNumber: c.mobileNumber || "N/A",
+        productPurchased: c.productPurchased || "N/A",
+        address: c.address || "",
+        source: "Saved Database Record"
+      };
+    });
+
+    credits.forEach(cr => {
+      if (!cr) return;
+      const key = getKey(cr.mobileNumber, cr.customerId || cr.id);
+      if (!customerMap[key]) {
+        customerMap[key] = {
+          id: cr.customerId || cr.id,
+          name: cr.customerName || "Customer",
+          mobileNumber: cr.mobileNumber || "N/A",
+          productPurchased: cr.productName || "Credit Sale",
+          address: cr.address || "",
+          source: "Credit Ledger Account"
+        };
+      }
+    });
+
+    finance.forEach(f => {
+      if (!f) return;
+      const key = getKey(f.mobileNumber, f.id);
+      if (!customerMap[key]) {
+        customerMap[key] = {
+          id: f.id,
+          name: f.customerName || "Customer",
+          mobileNumber: f.mobileNumber || "N/A",
+          productPurchased: `${f.brand || ''} ${f.model || ''}`.trim() || "Finance Purchase",
+          address: f.customerAddress || f.address || "",
+          source: "Finance Agreement #" + (f.loanNumber || '')
+        };
+      }
+    });
+
+    sales.forEach(s => {
+      if (!s) return;
+      const m = s.customerMobile || s.mobileNumber;
+      const name = s.customerName || s.partyName;
+      if (!m && !name && !s.id) return;
+      const key = getKey(m, s.id);
+      if (!customerMap[key]) {
+        customerMap[key] = {
+          id: s.id,
+          name: name || "Customer",
+          mobileNumber: m || "N/A",
+          productPurchased: s.deviceTitle || `${s.brand || ''} ${s.model || ''}`.trim() || "Store Sale",
+          address: s.customerAddress || s.address || "",
+          source: "Sales Entry"
+        };
+      }
+    });
+
+    return Object.values(customerMap);
+  };
+
+  const customers = await getCombinedCustomers();
+  if (!customers || customers.length === 0) {
+    App.showToast("No saved customer records found.");
+    return;
+  }
+
+  const searchInput = document.getElementById("modal-cust-search-input");
+  const listContainer = document.getElementById("modal-cust-list-container");
+
+  if (searchInput) searchInput.value = "";
+
+  const selectAndClose = (cust) => {
+    document.getElementById("cfg-cust-name").value = cust.name || "";
+    document.getElementById("cfg-cust-mobile").value = cust.mobileNumber !== "N/A" ? cust.mobileNumber : "";
+    document.getElementById("cfg-cust-address").value = cust.address || (cust.productPurchased ? `Purchased: ${cust.productPurchased}` : "MODINAGAR");
+    updateInvoicePreview();
+    App.closeModal("invoice-customer-modal-overlay");
+    App.showToast(`Auto-filled customer ${cust.name}!`);
+  };
+
+  const renderModalList = (filterQuery = "") => {
+    const q = filterQuery.trim().toLowerCase();
+    const filtered = customers.filter(c => {
+      const name = (c.name || "").toLowerCase();
+      const mobile = (c.mobileNumber || "").toLowerCase();
+      return name.includes(q) || mobile.includes(q);
+    });
+
+    if (filtered.length === 0) {
+      listContainer.innerHTML = `
+        <div style="text-align:center; padding:20px; color:var(--text-muted); font-size:12px;">
+          No matching customer found.
+        </div>
+      `;
+      return;
+    }
+
+    listContainer.innerHTML = filtered.map(c => `
+      <div class="glass-card" style="padding:10px 14px; border:1px solid var(--border-color); cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition: background 0.15s ease;" onclick="window.selectModalCustomer('${c.id}')" onmouseover="this.style.background='var(--bg-secondary)'" onmouseout="this.style.background=''">
+        <div>
+          <div style="font-weight:700; font-size:13px; color:var(--text-main);">${c.name}</div>
+          <div style="font-size:11px; color:var(--primary); font-weight:600;"><i class="ri-phone-line"></i> Mobile: ${c.mobileNumber || 'N/A'}</div>
+          ${c.address ? `<div style="font-size:10px; color:var(--text-muted); margin-top:2px;"><i class="ri-map-pin-line"></i> Address: ${c.address}</div>` : ''}
+        </div>
+        <div style="font-size:10px; font-weight:700; color:var(--text-muted); text-align:right;">
+          📁 ${c.source}<br/>
+          <span style="font-size:9px; font-weight:600;">${c.productPurchased}</span>
+        </div>
+      </div>
+    `).join("");
+
+    window.selectModalCustomer = (id) => {
+      const found = customers.find(c => c.id === id);
+      if (found) selectAndClose(found);
+    };
+  };
+
+  renderModalList();
+
+  if (searchInput) {
+    searchInput.oninput = (e) => {
+      renderModalList(e.target.value);
+    };
+  }
+
+  App.openModal("invoice-customer-modal-overlay");
+};
+
+// Tab Switching logic
+const tabGen = document.getElementById("tab-btn-generator");
+const tabDb = document.getElementById("tab-btn-database");
+const secGen = document.getElementById("section-generator");
+const secDb = document.getElementById("section-database");
+
+const setActiveTab = (btn, sec) => {
+  [tabGen, tabDb].forEach(b => {
+    if (b) {
+      b.classList.remove("btn-primary");
+      b.classList.add("btn-secondary");
+    }
+  });
+  [secGen, secDb].forEach(s => {
+    if (s) s.style.display = "none";
+  });
+
+  if (btn) {
+    btn.classList.remove("btn-secondary");
+    btn.classList.add("btn-primary");
+  }
+  if (sec) sec.style.display = "block";
+};
+
+if (tabGen) {
+  tabGen.addEventListener("click", () => {
+    setActiveTab(tabGen, secGen);
+  });
+}
+
+if (tabDb) {
+  tabDb.addEventListener("click", () => {
+    setActiveTab(tabDb, secDb);
+    window.renderInvoiceDatabase && window.renderInvoiceDatabase();
+  });
+}
+
+// Bind search and filter events for database
+document.getElementById("db-search-input")?.addEventListener("input", () => window.renderInvoiceDatabase && window.renderInvoiceDatabase());
+document.getElementById("db-filter-pay-mode")?.addEventListener("change", () => window.renderInvoiceDatabase && window.renderInvoiceDatabase());
+document.getElementById("db-filter-period")?.addEventListener("change", (e) => {
+  const customContainer = document.getElementById("db-custom-date-container");
+  if (customContainer) {
+    customContainer.style.display = e.target.value === "custom" ? "inline-flex" : "none";
+  }
+  window.renderInvoiceDatabase && window.renderInvoiceDatabase();
+});
+document.getElementById("db-start-date")?.addEventListener("change", () => window.renderInvoiceDatabase && window.renderInvoiceDatabase());
+document.getElementById("db-end-date")?.addEventListener("change", () => window.renderInvoiceDatabase && window.renderInvoiceDatabase());
+document.getElementById("db-sort-by")?.addEventListener("change", () => window.renderInvoiceDatabase && window.renderInvoiceDatabase());
+
+// Save & Print Invoice Handler
+// Save Invoice Handler (Optionally Print)
+window.saveInvoice = async (shouldPrint = false) => {
+  try {
+    const name = (document.getElementById("cfg-cust-name")?.value || "").trim();
+    const mobile = (document.getElementById("cfg-cust-mobile")?.value || "").trim();
+    const address = (document.getElementById("cfg-cust-address")?.value || "").trim();
+    const invNo = (document.getElementById("cfg-inv-no")?.value || "").trim() || "MH-1001";
+    const payMode = document.getElementById("cfg-pay-mode")?.value || "Cash Payment";
+    const rawDate = document.getElementById("cfg-inv-date")?.value || "";
+    const taxMode = document.getElementById("cfg-tax-mode")?.value || "18";
+
+    if (!name) {
+      alert("Please enter the Customer Name.");
+      document.getElementById("cfg-cust-name")?.focus();
+      return;
+    }
+    if (!mobile || mobile.length < 10) {
+      alert("Please enter a valid 10-digit Mobile Number.");
+      document.getElementById("cfg-cust-mobile")?.focus();
+      return;
+    }
+
+    const itemRows = document.querySelectorAll(".cfg-item-row");
+    const items = [];
+    let grandTotal = 0;
+    itemRows.forEach(row => {
+      const iName = row.querySelector(".item-name")?.value.trim() || "";
+      const iHsn = row.querySelector(".item-hsn")?.value.trim() || "";
+      const iColor = row.querySelector(".item-color")?.value.trim() || "";
+      const iImei = row.querySelector(".item-imei")?.value.trim() || "";
+      const iQty = parseInt(row.querySelector(".item-qty")?.value || 0);
+      const iRate = parseFloat(row.querySelector(".item-rate")?.value || 0);
+      if (iName) {
+        items.push({ name: iName, hsn: iHsn, color: iColor, imei: iImei, qty: iQty, rate: iRate });
+        grandTotal += (iQty * iRate);
+      }
+    });
+
+    if (items.length === 0) {
+      alert("Please add at least one item description.");
+      return;
+    }
+
+    const invoiceObj = {
+      invoiceNumber: invNo,
+      date: rawDate,
+      customerName: name,
+      customerMobile: mobile,
+      customerAddress: address,
+      paymentMode: payMode,
+      taxMode: taxMode,
+      items: items,
+      totalAmount: grandTotal
+    };
+
+    // Check if an invoice with the same invoiceNumber already exists to perform upsert
+    let existingInvoices = [];
+    try {
+      if (window.DB_Adapter?.getInvoices) {
+        existingInvoices = await window.DB_Adapter.getInvoices() || [];
+      } else {
+        existingInvoices = JSON.parse(localStorage.getItem("inv_invoices") || "[]");
+      }
+    } catch (e) {
+      console.error("Error reading existing invoices for upsert check:", e);
+    }
+
+    const matchedInv = existingInvoices.find(i => (i.invoiceNumber || "").trim().toLowerCase() === invNo.toLowerCase());
+    
+    if (matchedInv) {
+      invoiceObj.id = matchedInv.id;
+      invoiceObj.createdAt = matchedInv.createdAt || new Date().toISOString();
+      invoiceObj.updatedAt = new Date().toISOString();
+    }
+
+    if (window.DB_Adapter?.saveInvoice) {
+      await window.DB_Adapter.saveInvoice(invoiceObj);
+    } else {
+      let invoices = JSON.parse(localStorage.getItem("inv_invoices") || "[]");
+      if (matchedInv) {
+        const matchedIdx = invoices.findIndex(i => i.id === matchedInv.id);
+        if (matchedIdx !== -1) {
+          invoices[matchedIdx] = invoiceObj;
+        } else {
+          invoices.unshift(invoiceObj);
+        }
+      } else {
+        invoiceObj.id = "inv_" + Date.now();
+        invoiceObj.createdAt = new Date().toISOString();
+        invoices.unshift(invoiceObj);
+      }
+      localStorage.setItem("inv_invoices", JSON.stringify(invoices));
+    }
+
+    if (window.DB_Adapter?.addLog) {
+      await window.DB_Adapter.addLog({
+        user: AuthManager.currentUser?.name || "Admin",
+        username: AuthManager.currentUser?.username || "admin",
+        role: AuthManager.currentUser?.role || "Staff",
+        action: "Invoice Created",
+        details: `Generated Invoice #${invNo} for ${name} (Value: ₹${grandTotal.toLocaleString()})`
+      });
+    }
+
+    App.showToast("Invoice saved successfully!");
+    
+    // Refresh database view immediately
+    if (window.renderInvoiceDatabase) {
+      await window.renderInvoiceDatabase();
+    }
+
+    if (shouldPrint) {
+      window.print();
+    }
+  } catch (err) {
+    console.error("Error saving invoice:", err);
+  }
+};
+
+window.saveAndPrintInvoice = async () => {
+  await window.saveInvoice(true);
+};
+
+window.saveInvoiceOnly = async () => {
+  await window.saveInvoice(false);
+};
+
+// Render Invoice Database
+window.renderInvoiceDatabase = async () => {
+  const listContainer = document.getElementById("db-invoice-list-container");
+  if (!listContainer) return;
+
+  let invoices = [];
+  try {
+    if (window.DB_Adapter?.getInvoices) {
+      invoices = await window.DB_Adapter.getInvoices() || [];
+    } else {
+      invoices = JSON.parse(localStorage.getItem("inv_invoices") || "[]");
+    }
+  } catch (e) {
+    console.error("Fetch invoices error:", e);
+  }
+
+  const searchQuery = (document.getElementById("db-search-input")?.value || "").trim().toLowerCase();
+  const filterPayMode = document.getElementById("db-filter-pay-mode")?.value || "All";
+  const filterPeriod = document.getElementById("db-filter-period")?.value || "All";
+  const startDateVal = document.getElementById("db-start-date")?.value || "";
+  const endDateVal = document.getElementById("db-end-date")?.value || "";
+  const sortBy = document.getElementById("db-sort-by")?.value || "newest";
+
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth(); // 0-indexed (0 = Jan)
+  const currentDate = now.getDate();
+
+  // Helper to determine FY start/end
+  let fyStartYear = currentYear;
+  if (currentMonth < 3) {
+    fyStartYear = currentYear - 1;
+  }
+  const fyStart = new Date(fyStartYear, 3, 1, 0, 0, 0); // April 1st
+  const fyEnd = new Date(fyStartYear + 1, 2, 31, 23, 59, 59); // March 31st
+
+  // Helper for current FY quarter dates
+  const getFYQuarterDates = (month, year) => {
+    let qStartMonth, qEndMonth, qYear = year;
+    if (month >= 3 && month <= 5) {
+      qStartMonth = 3; qEndMonth = 5;
+    } else if (month >= 6 && month <= 8) {
+      qStartMonth = 6; qEndMonth = 8;
+    } else if (month >= 9 && month <= 11) {
+      qStartMonth = 9; qEndMonth = 11;
+    } else {
+      qStartMonth = 0; qEndMonth = 2;
+    }
+    const start = new Date(qYear, qStartMonth, 1, 0, 0, 0);
+    const end = new Date(qYear, qEndMonth + 1, 0, 23, 59, 59);
+    return { start, end };
+  };
+  const currentQuarterDates = getFYQuarterDates(currentMonth, currentYear);
+
+  const filtered = invoices.filter(inv => {
+    const cName = (inv.customerName || "").toLowerCase();
+    const cMobile = (inv.customerMobile || "").toLowerCase();
+    const invNum = (inv.invoiceNumber || "").toLowerCase();
+    
+    let matchesSearch = false;
+    if (!searchQuery) {
+      matchesSearch = true;
+    } else {
+      const itemMatch = inv.items && inv.items.some(item => 
+        (item.name || "").toLowerCase().includes(searchQuery) ||
+        (item.hsn || "").toLowerCase().includes(searchQuery) ||
+        (item.imei || "").toLowerCase().includes(searchQuery)
+      );
+      matchesSearch = cName.includes(searchQuery) || 
+                      cMobile.includes(searchQuery) || 
+                      invNum.includes(searchQuery) || 
+                      itemMatch;
+    }
+
+    let matchesPeriod = true;
+    if (filterPeriod !== "All") {
+      const invDateStr = inv.date || (inv.createdAt ? inv.createdAt.split("T")[0] : "");
+      if (!invDateStr) {
+        matchesPeriod = false;
+      } else {
+        const parts = invDateStr.split("-");
+        if (parts.length !== 3) {
+          matchesPeriod = false;
+        } else {
+          const invDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]), 12, 0, 0);
+          const invYear = invDate.getFullYear();
+          const invMonth = invDate.getMonth();
+          const invDay = invDate.getDate();
+
+        if (filterPeriod === "today") {
+          matchesPeriod = (invYear === currentYear && invMonth === currentMonth && invDay === currentDate);
+        } else if (filterPeriod === "this-month") {
+          matchesPeriod = (invYear === currentYear && invMonth === currentMonth);
+        } else if (filterPeriod === "last-month") {
+          let lm = currentMonth - 1;
+          let ly = currentYear;
+          if (lm < 0) {
+            lm = 11;
+            ly = currentYear - 1;
+          }
+          matchesPeriod = (invYear === ly && invMonth === lm);
+        } else if (filterPeriod === "this-quarter") {
+          matchesPeriod = (invDate >= currentQuarterDates.start && invDate <= currentQuarterDates.end);
+        } else if (filterPeriod === "this-fy") {
+          matchesPeriod = (invDate >= fyStart && invDate <= fyEnd);
+        } else if (filterPeriod === "custom") {
+          const start = startDateVal ? new Date(startDateVal + "T00:00:00") : null;
+          const end = endDateVal ? new Date(endDateVal + "T23:59:59") : null;
+          if (start && invDate < start) matchesPeriod = false;
+          if (end && invDate > end) matchesPeriod = false;
+        }
+      }
+    }
+  }
+
+    const matchesPay = filterPayMode === "All" ? true : inv.paymentMode === filterPayMode;
+    return matchesSearch && matchesPeriod && matchesPay;
+  });
+
+  filtered.sort((a, b) => {
+    if (sortBy === "newest") return new Date(b.date || b.createdAt) - new Date(a.date || a.createdAt);
+    if (sortBy === "oldest") return new Date(a.date || a.createdAt) - new Date(b.date || b.createdAt);
+    if (sortBy === "valueHigh") return (b.totalAmount || 0) - (a.totalAmount || 0);
+    if (sortBy === "valueLow") return (a.totalAmount || 0) - (b.totalAmount || 0);
+    return 0;
+  });
+
+  const totalCount = filtered.length;
+  const totalVal = filtered.reduce((s, inv) => s + (inv.totalAmount || 0), 0);
+
+  document.getElementById("db-total-count").textContent = totalCount;
+  document.getElementById("db-total-value").textContent = `₹ ${totalVal.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+
+  if (filtered.length === 0) {
+    listContainer.innerHTML = `
+      <div class="empty-state" style="padding:40px; text-align:center;">
+        <i class="ri-file-list-3-line" style="font-size:48px; color:var(--text-muted); display:block; margin-bottom:10px;"></i>
+        <div style="font-weight:600; color:var(--text-muted);">No invoices found</div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Generate an invoice from Tab 1 to see history.</div>
+      </div>
+    `;
+    return;
+  }
+
+  listContainer.innerHTML = filtered.map(inv => {
+    const formattedDate = inv.date ? inv.date.split("-").reverse().join("-") : "---";
+    const itemsList = inv.items ? inv.items.map(item => `
+      <div style="font-size:12px; color:var(--text-main); font-weight:700;">
+        • ${item.name} ${item.color ? '(' + item.color + ')' : ''} ${item.hsn ? `[HSN: ${item.hsn}]` : ''} &middot; Qty: ${item.qty} &middot; Rate: ₹${item.rate.toLocaleString()}
+        ${item.imei ? `<br/><span style="font-size:10px; color:#0284c7; font-weight:700; margin-left:10px;">IMEI: ${item.imei}</span>` : ''}
+      </div>
+    `).join("") : 'N/A';
+
+    return `
+      <div class="glass-card" style="padding:16px; border:1px solid var(--border-color); display:flex; flex-direction:column; gap:12px; transition: transform 0.2s ease;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:11px; font-weight:900; background:rgba(79,70,229,0.15); color:var(--primary); padding:2px 8px; border-radius:4px;">INV #: ${inv.invoiceNumber}</span>
+              <span style="font-size:12px; color:var(--text-muted); font-weight:600;"><i class="ri-calendar-line"></i> Date: ${formattedDate}</span>
+            </div>
+            <div style="font-weight:800; font-size:15px; color:var(--text-main); margin-top:6px;">${inv.customerName} (@${inv.customerMobile})</div>
+            ${inv.customerAddress ? `<div style="font-size:11px; color:var(--text-muted);"><i class="ri-map-pin-line"></i> Address: ${inv.customerAddress}</div>` : ''}
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:16px; font-weight:900; color:#10b981;">₹ ${(inv.totalAmount || 0).toLocaleString('en-IN', {minimumFractionDigits: 2})}</div>
+            <div style="font-size:10px; font-weight:800; background:rgba(16,185,129,0.15); color:#10b981; padding:2px 6px; border-radius:4px; display:inline-block; margin-top:2px;">${inv.paymentMode}</div>
+          </div>
+        </div>
+
+        <div style="background:var(--bg-secondary); padding:8px 12px; border-radius:6px; border:1px solid var(--border-color); display:flex; flex-direction:column; gap:4px;">
+          <div style="font-size:10px; color:var(--text-muted); font-weight:800; text-transform:uppercase; margin-bottom:2px;">Items:</div>
+          ${itemsList}
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px dashed var(--border-color); padding-top:10px;">
+          ${AuthManager.isAdmin() ? `<button class="btn btn-sm" onclick="window.deleteInvoice('${inv.id || inv.invoiceNumber}')" style="font-size:11px; font-weight:700; background:#ef4444; color:white; border:none; border-radius:4px; padding:4px 10px; cursor:pointer;"><i class="ri-delete-bin-line"></i> Delete/Cancel</button>` : ''}
+          <button class="btn btn-secondary btn-sm" onclick="window.viewAndLoadInvoice('${inv.id || inv.invoiceNumber}', false)" style="font-size:11px; font-weight:700;"><i class="ri-eye-line"></i> View & Edit Preview</button>
+          <button class="btn btn-primary btn-sm" onclick="window.viewAndLoadInvoice('${inv.id || inv.invoiceNumber}', true)" style="font-size:11px; font-weight:700;"><i class="ri-printer-line"></i> Reprint (A4)</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+};
+
+// Delete / Cancel Invoice (Admin Only)
+window.deleteInvoice = async (invId) => {
+  if (!AuthManager.isAdmin()) {
+    alert("Access Denied: Only Admin can delete or cancel invoices.");
+    return;
+  }
+  if (!await App.confirm("Are you sure you want to delete/cancel this invoice? This action cannot be undone.")) {
+    return;
+  }
+  try {
+    if (window.DB_Adapter?.deleteInvoice) {
+      await window.DB_Adapter.deleteInvoice(invId);
+    }
+    // Local storage sync fallback
+    let invoices = JSON.parse(localStorage.getItem("inv_invoices") || "[]");
+    invoices = invoices.filter(i => i.id !== invId && i.invoiceNumber !== invId);
+    localStorage.setItem("inv_invoices", JSON.stringify(invoices));
+
+    if (window.DB_Adapter?.addLog) {
+      await window.DB_Adapter.addLog({
+        user: AuthManager.currentUser?.name || "Admin",
+        username: AuthManager.currentUser?.username || "admin",
+        role: AuthManager.currentUser?.role || "Staff",
+        action: "Invoice Deleted",
+        details: `Deleted/Cancelled Invoice ID/Number: ${invId}`
+      });
+    }
+
+    App.showToast("Invoice deleted/cancelled successfully.");
+    window.renderInvoiceDatabase && window.renderInvoiceDatabase();
+  } catch (err) {
+    console.error("Delete invoice error:", err);
+    alert("Failed to delete/cancel invoice.");
+  }
+};
+
+// View & Load Invoice detail to generator
+window.viewAndLoadInvoice = async (invId, shouldPrint) => {
+  let invoices = [];
+  try {
+    if (window.DB_Adapter?.getInvoices) {
+      invoices = await window.DB_Adapter.getInvoices() || [];
+    } else {
+      invoices = JSON.parse(localStorage.getItem("inv_invoices") || "[]");
+    }
+  } catch (e) {
+    console.error(e);
+  }
+
+  const inv = invoices.find(i => i.id === invId || i.invoiceNumber === invId);
+  if (!inv) {
+    alert("Invoice not found.");
+    return;
+  }
+
+  document.getElementById("cfg-cust-name").value = inv.customerName || "";
+  document.getElementById("cfg-cust-mobile").value = inv.customerMobile || "";
+  document.getElementById("cfg-cust-address").value = inv.customerAddress || "";
+  document.getElementById("cfg-inv-no").value = inv.invoiceNumber || "";
+  document.getElementById("cfg-inv-date").value = inv.date || "";
+  document.getElementById("cfg-pay-mode").value = inv.paymentMode || "Cash Payment";
+  document.getElementById("cfg-tax-mode").value = inv.taxMode || "18";
+
+  const container = document.getElementById("cfg-items-container");
+  if (container) {
+    container.innerHTML = "";
+    if (inv.items && inv.items.length > 0) {
+      inv.items.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "form-grid cfg-item-row";
+        div.style = "grid-template-columns: 2fr 1fr 1fr 1.5fr 0.8fr 1.2fr 40px; gap:8px; margin-bottom:8px; align-items:end;";
+        div.innerHTML = `
+          <div class="form-group">
+            ${idx === 0 ? `<label class="form-label">Product Name / Model <span class="required">*</span></label>` : ''}
+            <input type="text" class="form-control item-name" placeholder="Product Name / Model" value="${item.name || ''}" oninput="updateInvoicePreview()" />
+          </div>
+          <div class="form-group">
+            ${idx === 0 ? `<label class="form-label">HSN (Optional)</label>` : ''}
+            <input type="text" class="form-control item-hsn" placeholder="e.g. 8517" value="${item.hsn || ''}" oninput="updateInvoicePreview()" />
+          </div>
+          <div class="form-group">
+            ${idx === 0 ? `<label class="form-label">Color Variant</label>` : ''}
+            <input type="text" class="form-control item-color" placeholder="Color" value="${item.color || ''}" oninput="updateInvoicePreview()" />
+          </div>
+          <div class="form-group">
+            ${idx === 0 ? `<label class="form-label">IMEI / Serial Number</label>` : ''}
+            <input type="text" class="form-control item-imei" placeholder="IMEI Number" value="${item.imei || ''}" oninput="updateInvoicePreview()" />
+          </div>
+          <div class="form-group">
+            ${idx === 0 ? `<label class="form-label">Qty</label>` : ''}
+            <input type="number" class="form-control item-qty" placeholder="1" value="${item.qty || 1}" min="1" oninput="updateInvoicePreview()" />
+          </div>
+          <div class="form-group">
+            ${idx === 0 ? `<label class="form-label">Rate (₹)</label>` : ''}
+            <input type="number" class="form-control item-rate" placeholder="0" value="${item.rate || 0}" min="0" oninput="updateInvoicePreview()" style="font-weight:700;" />
+          </div>
+          <div class="form-group">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="removeInvoiceItemRow(this)" style="color:#ef4444; height:38px; width:38px; padding:0;"><i class="ri-delete-bin-line"></i></button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    } else {
+      window.addInvoiceItemRow && window.addInvoiceItemRow();
+    }
+  }
+
+  const tabGen = document.getElementById("tab-btn-generator");
+  const secGen = document.getElementById("section-generator");
+  setActiveTab(tabGen, secGen);
+
+  updateInvoicePreview();
+
+  if (shouldPrint) {
+    setTimeout(() => {
+      window.print();
+    }, 300);
+  } else {
+    App.showToast("Invoice loaded in generator preview!");
+  }
+};
+</script>
+
+<!-- Select Customer Modal -->
+<div class="modal-overlay" id="invoice-customer-modal-overlay">
+  <div class="modal" style="max-width:550px; width:95%; max-height:80vh; display:flex; flex-direction:column;">
+    <div class="modal-header" style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding-bottom:12px; margin-bottom:12px;">
+      <h3 class="modal-title" style="margin:0; font-family:var(--font-heading); font-weight:800; font-size:16px; display:flex; align-items:center; gap:8px;">
+        <i class="ri-user-search-line" style="color:var(--primary);"></i> Select Saved Customer
+      </h3>
+      <button class="icon-btn modal-close-btn" onclick="App.closeModal('invoice-customer-modal-overlay')" style="background:none; border:none; font-size:18px; cursor:pointer;"><i class="ri-close-line"></i></button>
+    </div>
+    <div style="margin-bottom:12px;">
+      <input type="text" id="modal-cust-search-input" class="form-control" placeholder="Search by name or mobile number..." style="width:100%; font-size:12px; padding:8px 12px;" />
+    </div>
+    <div id="modal-cust-list-container" style="flex:1; overflow-y:auto; max-height:45vh; display:flex; flex-direction:column; gap:8px; padding-right:4px;">
+      <!-- Customer items will render dynamically -->
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

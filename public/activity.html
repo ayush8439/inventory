@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activity Audit Logs | Mobile Hub, Modinagar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+  <script src="activity.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">📱</div>
+      <div class="logo-text" style="font-size:16px;">Mobile <span>Hub</span>, Modinagar</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+      <a href="inventory.html" class="nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+      <a href="add-device.html" class="nav-item"><i class="ri-add-circle-line"></i> Add Device & Sales</a>
+      <a href="customers.html" class="nav-item"><i class="ri-user-shared-line"></i> Customer Management</a>
+      <a href="invoice.html" class="nav-item"><i class="ri-file-paper-2-line"></i> Tax Invoice Generator</a>
+      <a href="gps-attendance.html" class="nav-item"><i class="ri-map-pin-user-line"></i> GPS Attendance</a>
+      <a href="staff-attendance.html" class="nav-item"><i class="ri-calendar-check-line"></i> My Attendance</a>
+      <a href="staff-payroll.html" class="nav-item admin-only"><i class="ri-user-star-line"></i> Attendance & Payroll</a>
+      <a href="finance.html" class="nav-item admin-only"><i class="ri-bank-card-line"></i> Finance & EMI</a>
+      <a href="activity.html" class="nav-item active admin-only"><i class="ri-history-line"></i> Activity Logs</a>
+      <a href="settings.html" class="nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="avatar"><i class="ri-user-3-line"></i></div>
+        <div class="user-info">
+          <div class="user-name">Loading...</div>
+          <div class="user-role">ADMIN</div>
+        </div>
+        <button onclick="AuthManager.logout()" class="icon-btn" title="Logout" style="width:32px; height:32px;"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Sticky Header -->
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menu-toggle-btn"><i class="ri-menu-line"></i></button>
+        <h1 class="page-title">Admin Activity Audit Logs</h1>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary btn-sm" onclick="window.print()"><i class="ri-printer-line"></i> Print Audit Log</button>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content">
+
+      <!-- Filter Controls & Search -->
+      <div class="glass-card" style="margin-bottom:24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:16px;">
+          <div>
+            <div style="font-family:var(--font-heading); font-weight:700; font-size:18px;">
+              <i class="ri-history-line" style="color:var(--primary);"></i> Staff & Admin Activity Inspector
+            </div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">
+              Track real-time inventory additions, stock updates, daily sales entries, and user changes made by Staff.
+            </p>
+          </div>
+          <span class="badge badge-available" id="log-count-badge" style="font-size:13px; padding:6px 12px;">0 Log Entries</span>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
+          <button class="btn btn-primary btn-sm" id="filter-cat-all" onclick="setCategoryFilter('all')">
+            <i class="ri-history-line"></i> All Activity Logs
+          </button>
+          <button class="btn btn-secondary btn-sm" id="filter-cat-device-sales" onclick="setCategoryFilter('device_sales')">
+            <i class="ri-smartphone-line" style="color:#10b981;"></i> Add Device & Sales Logs
+          </button>
+          <button class="btn btn-secondary btn-sm" id="filter-cat-finance-emi" onclick="setCategoryFilter('finance_emi')">
+            <i class="ri-bank-card-line" style="color:var(--primary);"></i> Finance & EMI Logs
+          </button>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+          
+          <!-- Role Filter Chips -->
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-primary btn-sm" id="filter-role-all" onclick="setRoleFilter('all')">
+              <i class="ri-list-check-2"></i> All Users
+            </button>
+            <button class="btn btn-secondary btn-sm" id="filter-role-staff" onclick="setRoleFilter('staff')" style="border-color:#f59e0b; color:#f59e0b;">
+              <i class="ri-user-line"></i> Staff Only
+            </button>
+            <button class="btn btn-secondary btn-sm" id="filter-role-admin" onclick="setRoleFilter('admin')">
+              <i class="ri-shield-user-line"></i> Admin Only
+            </button>
+          </div>
+
+          <!-- Keyword Search Input -->
+          <div style="flex:1; min-width:240px; position:relative;">
+            <input type="text" id="log-search-input" class="form-control" placeholder="Search by Username, Action, Device, or Party Name..." style="padding-left:36px;" />
+            <i class="ri-search-line" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted);"></i>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Activity Timeline Container -->
+      <div class="glass-card">
+        <div class="timeline" id="activity-timeline">
+          <!-- Dynamically Rendered -->
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bottom-nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+    <a href="inventory.html" class="bottom-nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+    <a href="add-device.html" class="bottom-nav-item"><i class="ri-add-circle-line"></i> Add</a>
+    <a href="staff-attendance.html" class="bottom-nav-item"><i class="ri-calendar-check-line"></i> Attendance</a>
+    <a href="finance.html" class="bottom-nav-item"><i class="ri-bank-card-line"></i> Finance</a>
+    <a href="activity.html" class="bottom-nav-item active admin-only"><i class="ri-history-line"></i> Activity</a>
+    <a href="settings.html" class="bottom-nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+  </nav>
+
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    AuthManager.requireAuth(true); // Admin Only
+    App.highlightNav("activity.html");
+
+    if (window.initFirebaseSystem) {
+      await window.initFirebaseSystem();
+    }
+
+    App.renderLoadingState("activity-timeline-container", "Loading Audit Activity Logs...");
+    await ActivityEngine.renderTimeline();
+
+    document.getElementById("log-search-input")?.addEventListener("input", (e) => {
+      ActivityEngine.activeSearchQuery = e.target.value;
+      ActivityEngine.renderTimeline();
+    });
+
+    window.setCategoryFilter = (cat) => {
+      ActivityEngine.activeCategoryFilter = cat;
+
+      const btnAll = document.getElementById("filter-cat-all");
+      const btnDevice = document.getElementById("filter-cat-device-sales");
+      const btnFinance = document.getElementById("filter-cat-finance-emi");
+
+      [btnAll, btnDevice, btnFinance].forEach(b => {
+        if (b) b.className = "btn btn-secondary btn-sm";
+      });
+
+      if (cat === "all" && btnAll) btnAll.className = "btn btn-primary btn-sm";
+      if (cat === "device_sales" && btnDevice) btnDevice.className = "btn btn-primary btn-sm";
+      if (cat === "finance_emi" && btnFinance) btnFinance.className = "btn btn-primary btn-sm";
+
+      ActivityEngine.renderTimeline();
+    };
+
+    window.setRoleFilter = (role) => {
+      ActivityEngine.activeRoleFilter = role;
+
+      const btnAll = document.getElementById("filter-role-all");
+      const btnStaff = document.getElementById("filter-role-staff");
+      const btnAdmin = document.getElementById("filter-role-admin");
+
+      [btnAll, btnStaff, btnAdmin].forEach(b => {
+        if (b) b.className = "btn btn-secondary btn-sm";
+      });
+
+      if (role === "all" && btnAll) btnAll.className = "btn btn-primary btn-sm";
+      if (role === "staff" && btnStaff) btnStaff.className = "btn btn-primary btn-sm";
+      if (role === "admin" && btnAdmin) btnAdmin.className = "btn btn-primary btn-sm";
+
+      ActivityEngine.renderTimeline();
+    };
+
+    // Realtime Database Auto-Refresh Listener
+    if (window.DB_Adapter?.subscribe) {
+      window.DB_Adapter.subscribe('activity_logs', async () => {
+        await ActivityEngine.renderTimeline();
+      });
+    }
+
+    // Window Focus / Visibility Auto-Refresh
+    window.addEventListener("focus", () => ActivityEngine.renderTimeline());
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) ActivityEngine.renderTimeline();
+    });
+  });
+</script>
+</body>
+</html>

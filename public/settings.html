@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings | Mobile Hub, Modinagar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+  <script src="inventory.js"></script>
+  <script src="search.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">📱</div>
+      <div class="logo-text" style="font-size:16px;">Mobile <span>Hub</span>, Modinagar</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+      <a href="inventory.html" class="nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+      <a href="add-device.html" class="nav-item"><i class="ri-add-circle-line"></i> Add Device & Sales</a>
+      <a href="customers.html" class="nav-item"><i class="ri-user-shared-line"></i> Customer Management</a>
+      <a href="invoice.html" class="nav-item"><i class="ri-file-paper-2-line"></i> Tax Invoice Generator</a>
+      <a href="gps-attendance.html" class="nav-item"><i class="ri-map-pin-user-line"></i> GPS Attendance</a>
+      <a href="staff-attendance.html" class="nav-item"><i class="ri-calendar-check-line"></i> My Attendance</a>
+      <a href="staff-payroll.html" class="nav-item admin-only"><i class="ri-user-star-line"></i> Attendance & Payroll</a>
+      <a href="finance.html" class="nav-item"><i class="ri-bank-card-line"></i> Finance & EMI</a>
+      <a href="activity.html" class="nav-item admin-only"><i class="ri-history-line"></i> Activity Logs</a>
+      <a href="settings.html" class="nav-item active"><i class="ri-settings-4-line"></i> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="avatar"><i class="ri-user-3-line"></i></div>
+        <div class="user-info">
+          <div class="user-name">Loading...</div>
+          <div class="user-role">STAFF</div>
+        </div>
+        <button onclick="AuthManager.logout()" class="icon-btn" title="Logout" style="width:32px; height:32px;"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Sticky Header -->
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menu-toggle-btn"><i class="ri-menu-line"></i></button>
+        <h1 class="page-title">Settings & Staff Management</h1>
+      </div>
+      <div class="header-actions">
+        <div id="connection-status-badge" class="status-badge-live">
+          <span class="status-dot"></span> Live
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content">
+
+      <!-- Admin User Management Panel (Admin Only) -->
+      <div class="glass-card admin-only" style="margin-bottom:24px;">
+        <div class="section-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div class="section-title">
+            <i class="ri-user-shared-line" style="color:var(--primary);"></i> Staff Credentials & Account Management
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-secondary btn-sm" id="refresh-users-btn" title="Fetch latest staff credentials from Firebase"><i class="ri-refresh-line"></i> Refresh List</button>
+            <button class="btn btn-primary btn-sm" id="open-create-user-modal"><i class="ri-user-add-line"></i> Add New Staff Credentials</button>
+          </div>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
+          Manage Staff names, usernames, passwords, and block/unblock account access.
+        </p>
+
+        <!-- Users Table with Explicit Staff Name Column -->
+        <div class="table-container">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Staff Name</th>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="users-table-body">
+              <!-- Dynamically Rendered -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        
+        <!-- Appearance & Preferences -->
+        <div class="glass-card">
+          <div class="section-title" style="margin-bottom:16px;">
+            <i class="ri-palette-line" style="color:var(--primary);"></i> Appearance Theme
+          </div>
+          <div class="form-group">
+            <label class="form-label">Theme Mode</label>
+            <select id="theme-select" class="form-control">
+              <option value="system">🖥️ System Default</option>
+              <option value="light">☀️ Light Theme</option>
+              <option value="dark">🌙 Dark Theme (Glassmorphism)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Current Session User -->
+        <div class="glass-card">
+          <div class="section-title" style="margin-bottom:16px;">
+            <i class="ri-user-settings-line" style="color:var(--primary);"></i> Account Session
+          </div>
+          <div style="display:flex; align-items:center; gap:16px;">
+            <div class="avatar" style="width:52px; height:52px; font-size:22px;"><i class="ri-user-3-line"></i></div>
+            <div>
+              <div class="user-name" style="font-size:16px; font-weight:700;">Loading...</div>
+              <div class="user-role" style="font-size:12px;">STAFF</div>
+            </div>
+          </div>
+          <button onclick="AuthManager.logout()" class="btn btn-secondary btn-sm" style="margin-top:16px; width:100%; border-color:#ef4444; color:#ef4444;">
+            <i class="ri-logout-box-line"></i> Sign Out
+          </button>
+        </div>
+
+        <!-- Data Backup & Migration (Admin Only) -->
+        <div class="glass-card admin-only">
+          <div class="section-title" style="margin-bottom:16px;">
+            <i class="ri-database-2-line" style="color:var(--primary);"></i> Database Backup & JSON Export
+          </div>
+          <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
+            Export complete inventory snapshot as structured JSON for offline backup or migration.
+          </p>
+          <div style="display:flex; gap:10px;">
+            <button id="backup-json-btn" class="btn btn-primary btn-sm"><i class="ri-download-cloud-line"></i> Export Backup JSON</button>
+            <button id="restore-json-btn" class="btn btn-secondary btn-sm"><i class="ri-upload-cloud-line"></i> Restore JSON</button>
+            <input type="file" id="json-file-input" accept=".json" style="display:none;" />
+          </div>
+        </div>
+
+        <!-- Firebase Configuration Status -->
+        <div class="glass-card">
+          <div class="section-title" style="margin-bottom:16px;">
+            <i class="ri-fire-line" style="color:#f59e0b;"></i> Firebase Database Integration
+          </div>
+          <div style="font-size:13px; margin-bottom:12px;">
+            Status: <strong id="fb-status-text" style="color:var(--primary);">Checking...</strong>
+          </div>
+          <p style="font-size:12px; color:var(--text-muted); line-height:1.5;">
+            To connect to your live Firebase Realtime Database and Authentication, update the credentials in <code>firebase.js</code>.
+          </p>
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bottom-nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+    <a href="inventory.html" class="bottom-nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+    <a href="add-device.html" class="bottom-nav-item"><i class="ri-add-circle-line"></i> Add</a>
+    <a href="staff-attendance.html" class="bottom-nav-item"><i class="ri-calendar-check-line"></i> Attendance</a>
+    <a href="finance.html" class="bottom-nav-item admin-only"><i class="ri-bank-card-line"></i> Finance</a>
+    <a href="activity.html" class="bottom-nav-item active admin-only"><i class="ri-history-line"></i> Activity</a>
+    <a href="settings.html" class="bottom-nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+  </nav>
+
+</div>
+
+<!-- MODAL 1: CREATE STAFF USER -->
+<div class="modal-overlay" id="create-user-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Create Staff Credentials</h3>
+      <button class="icon-btn modal-close-btn"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="create-user-form">
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Staff Name <span class="required">*</span></label>
+          <input type="text" id="new-user-name" class="form-control" placeholder="e.g. Ramesh Kumar, Staff 1" required />
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Username <span class="required">*</span></label>
+          <input type="text" id="new-user-username" class="form-control" placeholder="e.g. ramesh, staff1" required />
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Password <span class="required">*</span></label>
+          <input type="password" id="new-user-password" class="form-control" placeholder="••••••••" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select id="new-user-role" class="form-control">
+            <option value="Staff">Staff (Inventory & Sales Access)</option>
+            <option value="Admin">Admin (Full Control)</option>
+          </select>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-close-btn">Cancel</button>
+      <button class="btn btn-primary" id="save-new-user-btn"><i class="ri-check-line"></i> Create User</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 2: EDIT USER CREDENTIALS -->
+<div class="modal-overlay" id="edit-user-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Update Staff Credentials</h3>
+      <button class="icon-btn modal-close-btn"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="edit-user-form">
+        <input type="hidden" id="edit-user-id" />
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Staff Name <span class="required">*</span></label>
+          <input type="text" id="edit-user-name" class="form-control" required />
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Username <span class="required">*</span></label>
+          <input type="text" id="edit-user-username" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password (Leave blank to keep existing)</label>
+          <input type="password" id="edit-user-password" class="form-control" placeholder="New password..." />
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-close-btn">Cancel</button>
+      <button class="btn btn-primary" id="save-edit-user-btn"><i class="ri-save-line"></i> Save Updates</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    AuthManager.requireAuth();
+    App.highlightNav("settings.html");
+
+    if (window.initFirebaseSystem) {
+      await window.initFirebaseSystem();
+    }
+
+    const renderUsersTable = async () => {
+      const usersTableBody = document.getElementById("users-table-body");
+      if (!usersTableBody) return;
+
+      const users = await window.DB_Adapter.getUsers();
+
+      if (users.length === 0) {
+        usersTableBody.innerHTML = `<tr><td colspan="5"><div class="empty-state">No users registered.</div></td></tr>`;
+        return;
+      }
+
+      usersTableBody.innerHTML = users.map(user => {
+        const uStatus = (user.status || "").toUpperCase();
+        const isBlocked = uStatus === "BLOCKED" || uStatus === "DISABLED";
+        const isCurrentAdmin = String(user.role || "").trim().toUpperCase() === "ADMIN";
+
+        return `
+          <tr>
+            <td>
+              <strong style="font-size:14px; color:var(--text-main);">${user.name || 'Staff User'}</strong>
+            </td>
+            <td style="font-size:13px; font-weight:600; color:var(--primary);">@${user.username || user.email || 'user'}</td>
+            <td>
+              <span class="badge ${isCurrentAdmin ? 'badge-available' : 'badge-sold'}">${user.role || 'Staff'}</span>
+            </td>
+            <td>
+              <span class="badge ${isBlocked ? 'badge-damaged' : 'badge-available'}">${isBlocked ? 'Blocked' : 'Active'}</span>
+            </td>
+            <td style="text-align:right;">
+              <div class="table-actions" style="justify-content:flex-end;">
+                <button class="action-btn" onclick="openEditUserModal('${user.id}')" title="Edit Staff Name / Password"><i class="ri-edit-line"></i></button>
+                ${!isCurrentAdmin ? `
+                  <button class="action-btn ${isBlocked ? '' : 'danger'}" onclick="toggleUserBlock('${user.id}', '${isBlocked ? 'Active' : 'Blocked'}')" title="${isBlocked ? 'Unblock User' : 'Block User'}">
+                    <i class="${isBlocked ? 'ri-lock-unlock-line' : 'ri-user-forbid-line'}"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    };
+
+    if (AuthManager.isAdmin()) {
+      App.renderLoadingState("users-table-body", "Loading Staff Credentials...");
+      await renderUsersTable();
+    }
+
+    document.getElementById("refresh-users-btn")?.addEventListener("click", async () => {
+      const btn = document.getElementById("refresh-users-btn");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="ri-loader-4-line ri-spin"></i> Refreshing...`;
+      }
+      await renderUsersTable();
+      App.showToast("Staff credentials list refreshed from database!");
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="ri-refresh-line"></i> Refresh List`;
+      }
+    });
+
+    document.getElementById("open-create-user-modal")?.addEventListener("click", () => {
+      document.getElementById("create-user-form").reset();
+      App.openModal("create-user-modal");
+    });
+
+    document.getElementById("save-new-user-btn")?.addEventListener("click", async () => {
+      const name = document.getElementById("new-user-name").value;
+      const username = document.getElementById("new-user-username").value;
+      const password = document.getElementById("new-user-password").value;
+      const role = document.getElementById("new-user-role").value;
+
+      if (!name || !username || !password) {
+        alert("Please fill all required fields.");
+        return;
+      }
+
+      try {
+        await AuthManager.createUserCredentials(name, username, password, role);
+        App.closeModal("create-user-modal");
+        App.showToast(`Staff credentials created for "${name}" (@${username})`);
+        renderUsersTable();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    window.openEditUserModal = async (userId) => {
+      const users = await window.DB_Adapter.getUsers();
+      const user = users.find(u => u.id === userId);
+      if (!user) return;
+
+      document.getElementById("edit-user-id").value = user.id;
+      document.getElementById("edit-user-name").value = user.name || "";
+      document.getElementById("edit-user-username").value = user.username || user.email || "";
+      document.getElementById("edit-user-password").value = "";
+      App.openModal("edit-user-modal");
+    };
+
+    document.getElementById("save-edit-user-btn")?.addEventListener("click", async () => {
+      const userId = document.getElementById("edit-user-id").value;
+      const name = document.getElementById("edit-user-name").value;
+      const username = document.getElementById("edit-user-username").value;
+      const password = document.getElementById("edit-user-password").value;
+
+      try {
+        await AuthManager.updateUserCredentials(userId, username, password, name);
+        App.closeModal("edit-user-modal");
+        App.showToast("Staff credentials updated!");
+        renderUsersTable();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    window.toggleUserBlock = async (userId, targetStatus) => {
+      const confirmMsg = targetStatus === "Blocked" 
+        ? "Are you sure you want to block/disable this user? They will be immediately denied access."
+        : "Re-activate this user account?";
+
+      if (await App.confirm(confirmMsg)) {
+        try {
+          await AuthManager.setUserStatus(userId, targetStatus);
+          App.showToast(`User status set to ${targetStatus}`);
+          renderUsersTable();
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+    };
+
+    const themeSelect = document.getElementById("theme-select");
+    themeSelect.value = localStorage.getItem("inv_theme") || "system";
+    themeSelect.addEventListener("change", (e) => {
+      App.setTheme(e.target.value);
+    });
+
+    const fbStatusText = document.getElementById("fb-status-text");
+    if (window.DB_Adapter?.isConfigured) {
+      fbStatusText.textContent = "Live Connected to Firebase Realtime Database";
+      fbStatusText.style.color = "#10b981";
+    } else {
+      fbStatusText.textContent = "Demo / LocalStorage Engine Active (Ready for Firebase configuration)";
+      fbStatusText.style.color = "#f59e0b";
+    }
+
+    document.getElementById("backup-json-btn")?.addEventListener("click", async () => {
+      const items = await InventoryEngine.loadItems();
+      const logs = await ActivityEngine.loadLogs();
+      const users = await window.DB_Adapter.getUsers();
+      const backupData = {
+        exportedAt: new Date().toISOString(),
+        inventory: items,
+        activityLogs: logs,
+        users: users
+      };
+
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupData, null, 2));
+      const downloadAnchor = document.createElement("a");
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `inventory_backup_${new Date().toISOString().slice(0,10)}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      App.showToast("Database backup downloaded!");
+    });
+
+    // Realtime Database Auto-Refresh Listener
+    if (window.DB_Adapter?.subscribe) {
+      window.DB_Adapter.subscribe('users', async () => {
+        await renderUsersTable();
+      });
+    }
+
+    // Window Focus / Visibility Auto-Refresh
+    window.addEventListener("focus", () => renderUsersTable());
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) renderUsersTable();
+    });
+  });
+</script>
+</body>
+</html>

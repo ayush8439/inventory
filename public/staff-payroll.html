@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Attendance & Payroll | Mobile Hub, Modinagar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+  <script src="inventory.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">📱</div>
+      <div class="logo-text" style="font-size:16px;">Mobile <span>Hub</span>, Modinagar</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+      <a href="inventory.html" class="nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+      <a href="add-device.html" class="nav-item"><i class="ri-add-circle-line"></i> Add Device & Sales</a>
+      <a href="customers.html" class="nav-item"><i class="ri-user-shared-line"></i> Customer Management</a>
+      <a href="invoice.html" class="nav-item"><i class="ri-file-paper-2-line"></i> Tax Invoice Generator</a>
+      <a href="gps-attendance.html" class="nav-item"><i class="ri-map-pin-user-line"></i> GPS Attendance</a>
+      <a href="staff-attendance.html" class="nav-item"><i class="ri-calendar-check-line"></i> My Attendance</a>
+      <a href="staff-payroll.html" class="nav-item active admin-only"><i class="ri-user-star-line"></i> Attendance & Payroll</a>
+      <a href="finance.html" class="nav-item"><i class="ri-bank-card-line"></i> Finance & EMI</a>
+      <a href="activity.html" class="nav-item admin-only"><i class="ri-history-line"></i> Activity Logs</a>
+      <a href="settings.html" class="nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="avatar"><i class="ri-user-3-line"></i></div>
+        <div class="user-info">
+          <div class="user-name">Loading...</div>
+          <div class="user-role">ADMIN</div>
+        </div>
+        <button onclick="AuthManager.logout()" class="icon-btn" title="Logout" style="width:32px; height:32px;"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Sticky Header -->
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menu-toggle-btn"><i class="ri-menu-line"></i></button>
+        <h1 class="page-title">Staff Attendance & Salary Management</h1>
+      </div>
+      <div class="header-actions">
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content">
+
+      <!-- Navigation Tab Switcher -->
+      <div style="display:flex; flex-wrap:wrap; gap:10px; max-width:1000px; margin:0 auto 20px;">
+        <button class="btn btn-primary" id="tab-btn-att" style="flex:1; min-width:180px;">
+          <i class="ri-calendar-check-line"></i> Daily Staff Attendance
+        </button>
+        <button class="btn btn-secondary" onclick="window.location.href='gps-attendance.html'" style="flex:1; min-width:180px;">
+          <i class="ri-map-pin-user-line"></i> GPS Attendance & Total Hours
+        </button>
+        <button class="btn btn-secondary" id="tab-btn-sal" style="flex:1; min-width:180px;">
+          <i class="ri-wallet-3-line"></i> Salary & Advance Manager
+        </button>
+        <button class="btn btn-secondary" id="tab-btn-log" style="flex:1; min-width:180px;">
+          <i class="ri-history-line"></i> Payroll History Statement
+        </button>
+        <button class="btn btn-secondary" id="tab-btn-leave" style="flex:1; min-width:180px;">
+          <i class="ri-file-list-3-line"></i> Leave Requests <span id="leave-pending-badge" style="background:#f59e0b; color:#fff; font-size:10px; font-weight:800; padding:2px 7px; border-radius:10px; margin-left:4px; display:none;">0</span>
+        </button>
+      </div>
+
+      <!-- SECTION 1: DAILY ATTENDANCE MANAGER -->
+      <div class="glass-card" id="section-attendance" style="max-width: 1000px; margin:0 auto;">
+        
+        <div class="section-header" style="margin-bottom:16px;">
+          <div>
+            <div class="section-title"><i class="ri-calendar-check-line" style="color:var(--primary);"></i> Daily Staff Attendance Register</div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">Select date to mark attendance for all active staff members.</p>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" id="btn-mark-all-present" style="font-size:11px; font-weight:700; color:#10b981; border-color:#10b981;"><i class="ri-checkbox-circle-line"></i> Mark All Present</button>
+            <button class="btn btn-secondary btn-sm" id="btn-mark-all-absent" style="font-size:11px; font-weight:700; color:#ef4444; border-color:#ef4444;"><i class="ri-close-circle-line"></i> Mark All Absent</button>
+            <label class="form-label" style="margin:0; font-size:12px;">Attendance Date:</label>
+            <input type="date" id="att-date-picker" class="form-control" style="width:160px; font-weight:700;" />
+          </div>
+        </div>
+
+        <!-- Attendance Marking Table -->
+        <div class="table-container" style="margin-bottom:20px;">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Staff Name</th>
+                <th>Role & Username</th>
+                <th>Attendance Status</th>
+                <th>Remarks / Notes</th>
+              </tr>
+            </thead>
+            <tbody id="att-marking-tbody">
+              <!-- Dynamically Rendered -->
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end;">
+          <button class="btn btn-primary" id="save-attendance-btn"><i class="ri-check-double-line"></i> Save Attendance for Selected Date</button>
+        </div>
+
+        <!-- Staff Attendance Overview Cards (Click to open calendar) -->
+        <div style="margin-top:32px; padding-top:20px; border-top:1px solid var(--border-color);">
+          <div style="font-family:var(--font-heading); font-weight:700; font-size:16px; margin-bottom:14px;">
+            <i class="ri-team-line" style="color:var(--primary);"></i> Staff Attendance Overview — Click name to view calendar
+          </div>
+          <div id="att-staff-cards-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:14px;">
+            <!-- Dynamically Rendered -->
+          </div>
+        </div>
+
+        <!-- Staff GPS Attendance Audit Area inside Daily Register -->
+        <div style="margin-top:32px; padding-top:24px; border-top:1.5px dashed var(--border-color);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+            <div>
+              <div style="font-family:var(--font-heading); font-weight:800; font-size:16px; color:var(--primary); display:flex; align-items:center; gap:8px;">
+                <i class="ri-map-pin-user-line" style="font-size:20px;"></i> Today's Staff GPS Clock-In Audit (10-Meter Location Verified)
+              </div>
+              <p style="font-size:12px; color:var(--text-muted); margin:2px 0 0;">Real-time GPS Clock-Ins verified within 10 meters of Mobile Hub (28.835527, 77.576066).</p>
+            </div>
+            <a href="gps-attendance.html" class="btn btn-secondary btn-sm" style="font-size:11px; padding:6px 12px; font-weight:700;">
+              <i class="ri-external-link-line"></i> Open GPS Portal
+            </a>
+          </div>
+          <div id="payroll-daily-gps-list" style="display:flex; flex-direction:column; gap:10px;">
+            <!-- Dynamically Rendered -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- NEW DEDICATED SECTION: STAFF GPS ATTENDANCE INSPECTOR -->
+      <div class="glass-card" id="section-gps-attendance" style="max-width: 1000px; margin:0 auto; display:none;">
+        <div class="section-header" style="margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+          <div>
+            <div class="section-title"><i class="ri-map-pin-user-line" style="color:var(--primary);"></i> Staff GPS Attendance Location Inspector</div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">Location-verified staff attendance logs with Google Maps pins (Store Origin: 28.835527, 77.576066).</p>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <select id="payroll-gps-staff-filter" class="form-control" style="width:180px; font-size:12px; padding:6px 10px;">
+              <option value="All">All Staff Members</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="payroll-gps-full-list" style="display:flex; flex-direction:column; gap:10px;">
+          <!-- Dynamically Rendered -->
+        </div>
+      </div>
+
+      <!-- SECTION 2: SALARY & ADVANCE SALARY MANAGER -->
+      <div class="glass-card" id="section-salary" style="max-width: 1000px; margin:0 auto; display:none;">
+        
+        <!-- Summary Cards -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:14px; margin-bottom:24px;">
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(59, 130, 246, 0.15); color:#3b82f6;"><i class="ri-user-star-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="sal-total-base">₹0</div>
+              <div class="metric-label">Monthly Base Payroll</div>
+            </div>
+          </div>
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(239, 68, 68, 0.15); color:#ef4444;"><i class="ri-calendar-close-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="sal-total-deduction">₹0</div>
+              <div class="metric-label">Absent / Leave Deductions</div>
+            </div>
+          </div>
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(245, 158, 11, 0.15); color:#f59e0b;"><i class="ri-hand-coin-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="sal-total-advance">₹0</div>
+              <div class="metric-label">Total Advance Given</div>
+            </div>
+          </div>
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(16, 185, 129, 0.15); color:#10b981;"><i class="ri-bank-card-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="sal-total-paid">₹0</div>
+              <div class="metric-label">Total Net Salary Paid</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Staff Salary Ledger Table -->
+        <div style="margin-bottom:28px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+            <div style="font-family:var(--font-heading); font-weight:700; font-size:17px;">
+              <i class="ri-wallet-3-line" style="color:var(--primary);"></i> Staff Salary & Advance Ledger
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-quick-set-base-salary"><i class="ri-money-dollar-circle-line"></i> Set / Add Staff Base Salary</button>
+          </div>
+          <div class="table-container">
+            <table class="custom-table">
+              <thead>
+              <tr>
+                <th>Staff Name</th>
+                <th>Username</th>
+                <th>Base Salary</th>
+                <th>Absent/Leave Deduction</th>
+                <th>Advance Taken</th>
+                <th>Salary Paid</th>
+                <th>Net Balance Due</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+              <tbody id="staff-salary-ledger-tbody">
+                <!-- Dynamically Rendered -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Record Advance Salary / Salary Payment Form -->
+        <div style="padding:20px; border-radius:var(--radius-lg); background:var(--bg-secondary); border:1px solid var(--border-color);">
+          <div style="font-family:var(--font-heading); font-weight:700; font-size:16px; margin-bottom:14px;">
+            <i class="ri-add-circle-line" style="color:var(--primary);"></i> Record Advance Salary or Salary Payout
+          </div>
+          <form id="salary-entry-form" class="form-grid">
+            
+            <div class="form-group">
+              <label class="form-label">Select Staff Member <span class="required">*</span></label>
+              <select id="sal-staff-select" class="form-control" required></select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Transaction Type <span class="required">*</span></label>
+              <select id="sal-type-select" class="form-control" required>
+                <option value="ADVANCE">💵 Give Advance Salary</option>
+                <option value="SALARY_PAYMENT">💳 Monthly Salary Payout / Settlement</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Amount (₹ INR) <span class="required">*</span></label>
+              <input type="number" step="0.01" id="sal-amount-input" class="form-control" placeholder="e.g. 3000" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Transaction Date <span class="required">*</span></label>
+              <input type="date" id="sal-date-input" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Payment Mode</label>
+              <select id="sal-mode-select" class="form-control">
+                <option value="Cash">Cash</option>
+                <option value="UPI">UPI / PhonePe / GPay</option>
+                <option value="Bank Transfer">Bank Transfer (NEFT/RTGS)</option>
+                <option value="Cheque">Cheque</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Month & Year <span class="required">*</span></label>
+              <input type="month" id="sal-month-input" class="form-control" required />
+            </div>
+
+            <div class="form-group full-width">
+              <label class="form-label">Remarks / Note</label>
+              <input type="text" id="sal-remarks-input" class="form-control" placeholder="e.g. Advance given for personal emergency..." />
+            </div>
+
+            <div class="form-group full-width" style="display:flex; justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary"><i class="ri-checkbox-circle-line"></i> Save Salary Transaction</button>
+            </div>
+
+          </form>
+        </div>
+
+      </div>
+
+      <!-- SECTION 3: PAYROLL STATEMENT HISTORY LOG -->
+      <div class="glass-card" id="section-log" style="max-width: 1000px; margin:0 auto; display:none;">
+        <div class="section-header" style="margin-bottom:16px;">
+          <div class="section-title"><i class="ri-history-line" style="color:var(--primary);"></i> Payroll & Advance Salary Transaction Log</div>
+          <button class="btn btn-secondary btn-sm" onclick="window.print()"><i class="ri-printer-line"></i> Print Statement</button>
+        </div>
+        <div class="table-container">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Staff Name</th>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Month</th>
+                <th>Payment Mode</th>
+                <th>Remarks</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="sal-history-tbody">
+              <!-- Dynamically Rendered -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION 4: LEAVE REQUESTS MANAGEMENT -->
+      <div class="glass-card" id="section-leave" style="max-width: 1000px; margin:0 auto; display:none;">
+        <div class="section-header" style="margin-bottom:16px;">
+          <div class="section-title"><i class="ri-file-list-3-line" style="color:var(--primary);"></i> Staff Leave Requests</div>
+        </div>
+
+        <!-- Leave Stats Row -->
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px;">
+          <span style="font-size:12px; font-weight:700; padding:5px 12px; border-radius:8px; background:rgba(245,158,11,0.15); color:#f59e0b;">🟡 Pending: <span id="leave-stat-pending">0</span></span>
+          <span style="font-size:12px; font-weight:700; padding:5px 12px; border-radius:8px; background:rgba(16,185,129,0.15); color:#10b981;">✅ Approved: <span id="leave-stat-approved">0</span></span>
+          <span style="font-size:12px; font-weight:700; padding:5px 12px; border-radius:8px; background:rgba(239,68,68,0.15); color:#ef4444;">❌ Rejected: <span id="leave-stat-rejected">0</span></span>
+        </div>
+
+        <div class="table-container">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Staff Name</th>
+                <th>From Date</th>
+                <th>To Date</th>
+                <th>Days</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Applied On</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="leave-requests-tbody">
+              <!-- Dynamically Rendered -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bottom-nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+    <a href="inventory.html" class="bottom-nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+    <a href="add-device.html" class="bottom-nav-item"><i class="ri-add-circle-line"></i> Add</a>
+    <a href="staff-attendance.html" class="bottom-nav-item"><i class="ri-calendar-check-line"></i> Attendance</a>
+    <a href="staff-payroll.html" class="bottom-nav-item active admin-only"><i class="ri-user-star-line"></i> Payroll</a>
+    <a href="finance.html" class="bottom-nav-item admin-only"><i class="ri-bank-card-line"></i> Finance</a>
+    <a href="settings.html" class="bottom-nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+  </nav>
+
+</div>
+
+<!-- MODAL: SET / EDIT STAFF BASE SALARY -->
+<div class="modal-overlay" id="edit-salary-modal">
+  <div class="modal" style="max-width:450px;">
+    <div class="modal-header">
+      <h3 class="modal-title"><i class="ri-money-dollar-circle-line" style="color:var(--primary);"></i> Set / Update Staff Base Salary</h3>
+      <button class="icon-btn modal-close-btn" onclick="App.closeModal('edit-salary-modal')"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="edit-base-salary-form">
+        <input type="hidden" id="edit-sal-staff-id" />
+        
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label"><i class="ri-user-3-line"></i> Select Staff Member <span class="required">*</span></label>
+          <select id="edit-sal-staff-select" class="form-control" style="font-weight:700;">
+            <!-- Dynamically Rendered -->
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><i class="ri-wallet-3-line"></i> Monthly Base Salary (₹ INR) <span class="required">*</span></label>
+          <input type="number" id="edit-sal-base-input" class="form-control" min="0" placeholder="e.g. 18000" required style="font-weight:700;" />
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-close-btn" onclick="App.closeModal('edit-salary-modal')">Cancel</button>
+      <button class="btn btn-primary" id="save-base-salary-btn"><i class="ri-save-line"></i> Save Salary Amount</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: STAFF ATTENDANCE CALENDAR -->
+<div class="modal-overlay" id="att-calendar-modal">
+  <div class="modal" style="max-width:600px; width:95%;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="cal-modal-staff-name">Staff Attendance Calendar</h3>
+      <button class="icon-btn modal-close-btn"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body" style="padding:20px;">
+
+      <!-- Month Navigator -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <button class="btn btn-secondary btn-sm" id="cal-prev-month"><i class="ri-arrow-left-s-line"></i> Prev</button>
+        <div style="font-family:var(--font-heading); font-weight:800; font-size:17px;" id="cal-month-label">August 2026</div>
+        <button class="btn btn-secondary btn-sm" id="cal-next-month">Next <i class="ri-arrow-right-s-line"></i></button>
+      </div>
+
+      <!-- Attendance Summary Row -->
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;" id="cal-summary-row">
+        <span style="font-size:12px; font-weight:700; padding:4px 10px; border-radius:6px; background:rgba(16,185,129,0.15); color:#10b981;">✅ Present: <span id="cal-present-count">0</span></span>
+        <span style="font-size:12px; font-weight:700; padding:4px 10px; border-radius:6px; background:rgba(239,68,68,0.15); color:#ef4444;">❌ Absent: <span id="cal-absent-count">0</span></span>
+        <span style="font-size:12px; font-weight:700; padding:4px 10px; border-radius:6px; background:rgba(245,158,11,0.15); color:#f59e0b;">⚠️ Half Day: <span id="cal-halfday-count">0</span></span>
+        <span style="font-size:12px; font-weight:700; padding:4px 10px; border-radius:6px; background:rgba(59,130,246,0.15); color:#3b82f6;">🏖️ Leave: <span id="cal-leave-count">0</span></span>
+      </div>
+
+      <!-- Calendar Grid -->
+      <div style="border:1px solid var(--border-color); border-radius:var(--radius-md); overflow:hidden;">
+        <div style="display:grid; grid-template-columns: repeat(7, 1fr); background:var(--primary); color:#fff; font-weight:700; font-size:12px; text-align:center;">
+          <div style="padding:8px 0;">Sun</div>
+          <div style="padding:8px 0;">Mon</div>
+          <div style="padding:8px 0;">Tue</div>
+          <div style="padding:8px 0;">Wed</div>
+          <div style="padding:8px 0;">Thu</div>
+          <div style="padding:8px 0;">Fri</div>
+          <div style="padding:8px 0;">Sat</div>
+        </div>
+        <div id="cal-days-grid" style="display:grid; grid-template-columns: repeat(7, 1fr); gap:1px; background:var(--border-color);">
+          <!-- Dynamically Rendered -->
+        </div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-close-btn">Close</button>
+      <button class="btn btn-primary" onclick="window.print()"><i class="ri-printer-line"></i> Print Calendar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADMIN LEAVE REVIEW -->
+<div class="modal-overlay" id="leave-review-modal">
+  <div class="modal" style="max-width:450px;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="leave-review-title">Review Leave Request</h3>
+      <button class="icon-btn modal-close-btn"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body">
+      <div id="leave-review-details" style="margin-bottom:16px; padding:12px; border-radius:var(--radius-md); background:var(--bg-secondary); border:1px solid var(--border-color);">
+        <!-- Populated dynamically -->
+      </div>
+      <input type="hidden" id="leave-review-id" />
+      <input type="hidden" id="leave-review-action" />
+      <div class="form-group">
+        <label class="form-label">Admin Remarks (optional)</label>
+        <input type="text" id="leave-review-remarks" class="form-control" placeholder="e.g. Approved as requested, Rejected due to workload..." />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-close-btn">Cancel</button>
+      <button class="btn btn-primary" id="leave-review-submit-btn"><i class="ri-check-line"></i> Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    AuthManager.requireAuth(true); // Admin Only
+    App.highlightNav("staff-payroll.html");
+
+    if (window.initFirebaseSystem) {
+      await window.initFirebaseSystem();
+    }
+
+    const todayStr = new Date().toISOString().split("T")[0];
+    const monthStr = new Date().toISOString().slice(0, 7);
+
+    document.getElementById("att-date-picker").value = todayStr;
+    document.getElementById("sal-date-input").value = todayStr;
+    document.getElementById("sal-month-input").value = monthStr;
+
+    // Render Daily Attendance Form
+    const renderAttendanceMarking = async () => {
+      const currentUsers = await window.DB_Adapter.getUsers();
+      const selectedDate = document.getElementById("att-date-picker").value;
+      const allAttendance = await window.DB_Adapter.getAttendance();
+
+      const markingTbody = document.getElementById("att-marking-tbody");
+      if (markingTbody) {
+        if (currentUsers.length === 0) {
+          markingTbody.innerHTML = `<tr><td colspan="4"><div class="empty-state">No active staff members registered.</div></td></tr>`;
+        } else {
+          markingTbody.innerHTML = currentUsers.map(user => {
+            const existingRecord = allAttendance.find(a => 
+              (a.staffId === user.id || a.staffId === user.username || a.username === user.username || a.username === user.id) && 
+              a.date === selectedDate
+            );
+            const currentStatus = existingRecord ? (existingRecord.status || "").toUpperCase() : "PRESENT";
+            const currentRemarks = existingRecord ? existingRecord.remarks || existingRecord.notes || "" : "";
+
+            return `
+              <tr data-staff-id="${user.id}" data-staff-name="${user.name}" data-username="${user.username || ''}">
+                <td><strong style="font-size:14px; color:var(--text-main);">${user.name}</strong></td>
+                <td style="font-size:12px; color:var(--text-muted);">@${user.username || 'user'} (${user.role})</td>
+                <td>
+                  <select class="chip-select att-status-select" style="font-weight:700;">
+                    <option value="Present" ${currentStatus === 'PRESENT' ? 'selected' : ''}>✅ Present</option>
+                    <option value="Absent" ${currentStatus === 'ABSENT' ? 'selected' : ''}>❌ Absent</option>
+                    <option value="Half Day" ${currentStatus === 'HALF DAY' ? 'selected' : ''}>⚠️ Half Day</option>
+                    <option value="Leave" ${currentStatus === 'LEAVE' ? 'selected' : ''}>🏖️ On Leave</option>
+                  </select>
+                </td>
+                <td>
+                  <input type="text" class="form-control att-remarks-input" placeholder="Notes..." value="${currentRemarks}" style="padding:6px 10px; font-size:12px;" />
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+      }
+
+      // Render Staff Cards with attendance summary
+      const staffCardsList = document.getElementById("att-staff-cards-list");
+      if (staffCardsList) {
+        staffCardsList.innerHTML = currentUsers.map(user => {
+          const staffAtt = allAttendance.filter(a => 
+            a.staffId === user.id || a.staffId === user.username || a.username === user.username || a.username === user.id
+          );
+          const presentCount = staffAtt.filter(a => (a.status || "").toUpperCase() === 'PRESENT').length;
+          const absentCount = staffAtt.filter(a => (a.status || "").toUpperCase() === 'ABSENT').length;
+          const halfDayCount = staffAtt.filter(a => (a.status || "").toUpperCase() === 'HALF DAY').length;
+          const leaveCount = staffAtt.filter(a => (a.status || "").toUpperCase() === 'LEAVE').length;
+
+          return `
+            <div class="glass-card" style="cursor:pointer; transition:transform 0.2s, box-shadow 0.2s;" onclick="openAttCalendar('${user.id}')" onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 8px 24px rgba(0,0,0,0.12)'" onmouseout="this.style.transform=''; this.style.boxShadow=''">
+              <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+                <div class="avatar" style="width:40px; height:40px; font-size:16px;"><i class="ri-user-3-line"></i></div>
+                <div>
+                  <div style="font-weight:700; font-size:15px;">${user.name}</div>
+                  <div style="font-size:11px; color:var(--text-muted);">@${user.username} &middot; ${user.role}</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:5px; background:rgba(16,185,129,0.15); color:#10b981;">✅ P: ${presentCount}</span>
+                <span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:5px; background:rgba(239,68,68,0.15); color:#ef4444;">❌ A: ${absentCount}</span>
+                <span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:5px; background:rgba(245,158,11,0.15); color:#f59e0b;">⚠️ H: ${halfDayCount}</span>
+                <span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:5px; background:rgba(59,130,246,0.15); color:#3b82f6;">🏖️ L: ${leaveCount}</span>
+              </div>
+              <div style="font-size:11px; color:var(--primary); margin-top:8px; font-weight:600;"><i class="ri-calendar-line"></i> Click to view attendance calendar</div>
+            </div>
+          `;
+        }).join("");
+      }
+    };
+
+    renderAttendanceMarking();
+
+    document.getElementById("att-date-picker")?.addEventListener("change", renderAttendanceMarking);
+
+    // Bulk Attendance Mark Listeners
+    document.getElementById("btn-mark-all-present")?.addEventListener("click", () => {
+      document.querySelectorAll(".att-status-select").forEach(sel => sel.value = "Present");
+    });
+    document.getElementById("btn-mark-all-absent")?.addEventListener("click", () => {
+      document.querySelectorAll(".att-status-select").forEach(sel => sel.value = "Absent");
+    });
+
+    // Save Attendance Handler
+    document.getElementById("save-attendance-btn")?.addEventListener("click", async () => {
+      const selectedDate = document.getElementById("att-date-picker").value;
+      const rows = document.querySelectorAll("#att-marking-tbody tr");
+
+      if (rows.length === 0) return;
+
+      for (let tr of rows) {
+        const staffId = tr.getAttribute("data-staff-id");
+        const staffName = tr.getAttribute("data-staff-name");
+        const username = tr.getAttribute("data-username");
+        const statusSelect = tr.querySelector(".att-status-select");
+        if (!statusSelect) continue;
+
+        const status = statusSelect.value;
+        const remarksInput = tr.querySelector(".att-remarks-input");
+        const remarks = remarksInput ? remarksInput.value.trim() : "";
+
+        await window.DB_Adapter.saveAttendanceRecord({
+          staffId,
+          staffName,
+          username,
+          date: selectedDate,
+          status,
+          remarks,
+          recordedBy: AuthManager.currentUser?.name || "Admin"
+        });
+      }
+
+      await window.DB_Adapter.addLog({
+        user: AuthManager.currentUser?.name || "Admin",
+        username: AuthManager.currentUser?.username || "admin",
+        role: "Admin",
+        action: "Attendance Changes",
+        details: `Saved Daily Attendance Register for ${selectedDate}`
+      });
+
+      App.showToast(`Daily attendance saved for ${selectedDate}!`);
+      await renderAttendanceMarking();
+      await renderSalaryLedger();
+    });
+
+    // ----------------------------------------------------
+    // ATTENDANCE CALENDAR MODAL ENGINE
+    // ----------------------------------------------------
+    let calStaffId = "";
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth(); // 0-indexed
+
+    window.openAttCalendar = async (staffId) => {
+      calStaffId = staffId;
+      calYear = new Date().getFullYear();
+      calMonth = new Date().getMonth();
+      await renderCalendar();
+      App.openModal("att-calendar-modal");
+    };
+
+    document.getElementById("cal-prev-month").addEventListener("click", async () => {
+      calMonth--;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      await renderCalendar();
+    });
+
+    document.getElementById("cal-next-month").addEventListener("click", async () => {
+      calMonth++;
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      await renderCalendar();
+    });
+
+    async function renderCalendar() {
+      const currentUsers = await window.DB_Adapter.getUsers();
+      const user = currentUsers.find(u => u.id === calStaffId || u.username === calStaffId);
+      if (!user) return;
+
+      const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      document.getElementById("cal-modal-staff-name").textContent = `${user.name} — Attendance Calendar`;
+      document.getElementById("cal-month-label").textContent = `${monthNames[calMonth]} ${calYear}`;
+
+      const allAttendance = await window.DB_Adapter.getAttendance();
+      const allGps = await window.DB_Adapter.getGpsAttendance();
+
+      const staffAtt = allAttendance.filter(a => 
+        a.staffId === calStaffId || a.staffId === user.id || a.staffId === user.username || a.username === user.username || a.username === calStaffId
+      );
+
+      const staffGps = allGps.filter(g => 
+        g.userId === calStaffId || g.userId === user.id || g.userId === user.username || g.username === user.username || g.username === calStaffId
+      );
+
+      // Build attendance map for selected month: { "2026-08-04": "Present", ... }
+      const attMap = {};
+      staffAtt.forEach(a => { if (a.date) attMap[a.date] = a.status; });
+      staffGps.forEach(g => {
+        if (g.date && !attMap[g.date]) {
+          attMap[g.date] = "Present";
+        }
+      });
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay(); // 0=Sun
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+      // Count stats for this month
+      let presentCount = 0, absentCount = 0, halfDayCount = 0, leaveCount = 0;
+
+      const calGrid = document.getElementById("cal-days-grid");
+      let cells = "";
+
+      // Empty cells for days before 1st
+      for (let e = 0; e < firstDay; e++) {
+        cells += `<div style="padding:10px; background:var(--card-bg);"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const status = attMap[dateStr] || "";
+        const today = dateStr === todayStr;
+
+        let bgColor = "var(--card-bg)";
+        let textColor = "var(--text-main)";
+        let emoji = "";
+
+        const statusUpper = (status || "").toUpperCase();
+        if (statusUpper === "PRESENT") {
+          bgColor = "rgba(16, 185, 129, 0.2)"; textColor = "#10b981"; emoji = "✅"; presentCount++;
+        } else if (statusUpper === "ABSENT") {
+          bgColor = "rgba(239, 68, 68, 0.2)"; textColor = "#ef4444"; emoji = "❌"; absentCount++;
+        } else if (statusUpper === "HALF DAY") {
+          bgColor = "rgba(245, 158, 11, 0.2)"; textColor = "#f59e0b"; emoji = "⚠️"; halfDayCount++;
+        } else if (statusUpper === "LEAVE") {
+          bgColor = "rgba(59, 130, 246, 0.2)"; textColor = "#3b82f6"; emoji = "🏖️"; leaveCount++;
+        }
+
+        const todayBorder = today ? "border:2px solid var(--primary);" : "";
+
+        cells += `
+          <div style="padding:6px 4px; text-align:center; background:${bgColor}; ${todayBorder}" title="${dateStr}: ${status || 'No Record'}">
+            <div style="font-weight:700; font-size:14px; color:${textColor};">${d}</div>
+            <div style="font-size:12px; margin-top:1px;">${emoji}</div>
+            <div style="font-size:9px; color:${textColor}; font-weight:600;">${status ? status.toUpperCase().slice(0,3) : ''}</div>
+          </div>
+        `;
+      }
+
+      calGrid.innerHTML = cells;
+
+      document.getElementById("cal-present-count").textContent = presentCount;
+      document.getElementById("cal-absent-count").textContent = absentCount;
+      document.getElementById("cal-halfday-count").textContent = halfDayCount;
+      document.getElementById("cal-leave-count").textContent = leaveCount;
+    }
+
+    // ----------------------------------------------------
+    // SALARY & ADVANCE SALARY ENGINE
+    // Absent/Leave = baseSalary / 30 per day deduction
+    // Half Day = baseSalary / 60 per day deduction
+    // ----------------------------------------------------
+    const renderSalaryLedger = async () => {
+      const currentUsers = await window.DB_Adapter.getUsers();
+      const salaryRecords = await window.DB_Adapter.getSalaryRecords();
+      const allAttendance = await window.DB_Adapter.getAttendance();
+
+      // Populate Staff Select in Salary Form
+      const staffSelect = document.getElementById("sal-staff-select");
+      if (staffSelect) {
+        staffSelect.innerHTML = `<option value="">-- Choose Staff Member --</option>` +
+          currentUsers.map(u => `<option value="${u.id}">${u.name || u.username} (@${u.username || 'user'}) - Role: ${u.role || 'Staff'}</option>`).join("");
+      }
+
+      // Populate Staff Select in Base Salary Modal
+      const modalStaffSelect = document.getElementById("edit-sal-staff-select");
+      if (modalStaffSelect) {
+        modalStaffSelect.innerHTML = `<option value="">-- Choose Staff Member --</option>` +
+          currentUsers.map(u => `<option value="${u.id}">${u.name || u.username} (@${u.username || 'user'}) - Base: ₹${(u.monthlySalary || 0).toLocaleString()}</option>`).join("");
+      }
+
+      let grandBase = 0;
+      let grandDeduction = 0;
+      let grandAdvance = 0;
+      let grandPaid = 0;
+
+      const ledgerTbody = document.getElementById("staff-salary-ledger-tbody");
+      if (!ledgerTbody) return;
+
+      if (currentUsers.length === 0) {
+        ledgerTbody.innerHTML = `<tr><td colspan="8"><div class="empty-state">No staff members found in database.</div></td></tr>`;
+        return;
+      }
+
+      ledgerTbody.innerHTML = currentUsers.map(user => {
+        const baseSalary = parseFloat(user.monthlySalary || 0);
+        grandBase += baseSalary;
+
+        // Calculate attendance deductions for this staff
+        const staffAttendance = allAttendance.filter(a => a.staffId === user.id);
+        const absentDays = staffAttendance.filter(a => {
+          const s = (a.status || "").toUpperCase();
+          return s === 'ABSENT' || s === 'LEAVE';
+        }).length;
+        const halfDays = staffAttendance.filter(a => (a.status || "").toUpperCase() === 'HALF DAY').length;
+
+        // Absent/Leave: baseSalary / 30 per day, Half Day: baseSalary / 60 per day
+        const perDayRate = baseSalary > 0 ? baseSalary / 30 : 0;
+        const halfDayRate = baseSalary > 0 ? baseSalary / 60 : 0;
+        const totalDeduction = Math.round((absentDays * perDayRate) + (halfDays * halfDayRate));
+        grandDeduction += totalDeduction;
+
+        const staffRecords = salaryRecords.filter(r => r.staffId === user.id);
+        const totalAdvance = staffRecords.filter(r => r.type === "ADVANCE").reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0);
+        const totalPaid = staffRecords.filter(r => r.type === "SALARY_PAYMENT").reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0);
+
+        grandAdvance += totalAdvance;
+        grandPaid += totalPaid;
+
+        // Net Balance = Base - Deduction - Advance - Paid
+        const netBalance = baseSalary - totalDeduction - totalAdvance - totalPaid;
+
+        const deductionTooltip = `${absentDays} Absent/Leave (×₹${Math.round(perDayRate)}) + ${halfDays} Half Day (×₹${Math.round(halfDayRate)})`;
+
+        return `
+          <tr>
+            <td>
+              <strong style="font-size:14px; color:var(--text-main);">${user.name || 'Staff User'}</strong>
+              <div style="font-size:11px; color:var(--text-muted);">${user.email || ''}</div>
+            </td>
+            <td style="font-size:13px; font-weight:600; color:var(--primary);">@${user.username || 'user'}</td>
+            <td style="font-weight:800; color:var(--primary);">
+              ₹${baseSalary.toLocaleString()}
+              ${baseSalary === 0 ? '<span style="font-size:10px; color:#ef4444; display:block;">(Not Set)</span>' : ''}
+            </td>
+            <td title="${deductionTooltip}">
+              <span style="font-weight:700; color:#ef4444;">-₹${totalDeduction.toLocaleString()}</span>
+              <div style="font-size:10px; color:var(--text-muted); margin-top:2px;">${absentDays} Absent + ${halfDays} Half Day</div>
+            </td>
+            <td style="font-weight:700; color:#f59e0b;">₹${totalAdvance.toLocaleString()}</td>
+            <td style="font-weight:700; color:#10b981;">₹${totalPaid.toLocaleString()}</td>
+            <td style="font-weight:800; color:${netBalance < 0 ? '#ef4444' : 'var(--text-main)'};">₹${netBalance.toLocaleString()}</td>
+            <td style="text-align:right;">
+              <div class="table-actions" style="justify-content:flex-end;">
+                <button class="action-btn" onclick="openEditBaseSalaryModal('${user.id}')" title="Set or Edit Monthly Base Salary"><i class="ri-edit-line"></i> Set Base</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("sal-total-base").textContent = `₹${grandBase.toLocaleString()}`;
+      document.getElementById("sal-total-deduction").textContent = `-₹${grandDeduction.toLocaleString()}`;
+      document.getElementById("sal-total-advance").textContent = `₹${grandAdvance.toLocaleString()}`;
+      document.getElementById("sal-total-paid").textContent = `₹${grandPaid.toLocaleString()}`;
+
+      // Render Transaction Log Table
+      const historyTbody = document.getElementById("sal-history-tbody");
+      if (salaryRecords.length === 0) {
+        historyTbody.innerHTML = `<tr><td colspan="8"><div class="empty-state">No salary or advance transactions recorded.</div></td></tr>`;
+      } else {
+        historyTbody.innerHTML = salaryRecords.map(r => `
+          <tr>
+            <td><strong style="color:var(--primary);">${r.date}</strong></td>
+            <td><strong>${r.staffName}</strong></td>
+            <td>
+              <span class="badge ${r.type === 'ADVANCE' ? 'badge-damaged' : 'badge-available'}">
+                ${r.type === 'ADVANCE' ? 'ADVANCE SALARY' : 'SALARY PAYOUT'}
+              </span>
+            </td>
+            <td style="font-weight:800; font-size:15px; color:${r.type === 'ADVANCE' ? '#f59e0b' : '#10b981'};">
+              ₹${parseFloat(r.amount).toLocaleString()}
+            </td>
+            <td style="font-size:12px; font-weight:600;">${r.monthYear || '-'}</td>
+            <td style="font-size:12px;">${r.paymentMode || 'Cash'}</td>
+            <td style="font-size:12px; color:var(--text-muted);">${r.remarks || '-'}</td>
+            <td style="text-align:right;">
+              <button class="action-btn danger" onclick="deleteSalaryRecord('${r.id}')" title="Delete Record"><i class="ri-delete-bin-line"></i></button>
+            </td>
+          </tr>
+        `).join("");
+      }
+    };
+
+    renderSalaryLedger();
+
+    // Quick Button Header Listener: Open Base Salary Modal
+    document.getElementById("btn-quick-set-base-salary")?.addEventListener("click", async () => {
+      const currentUsers = await window.DB_Adapter.getUsers();
+      const modalStaffSelect = document.getElementById("edit-sal-staff-select");
+      if (modalStaffSelect) {
+        modalStaffSelect.innerHTML = `<option value="">-- Choose Staff Member --</option>` +
+          currentUsers.map(u => `<option value="${u.id}">${u.name || u.username} (@${u.username || 'user'}) - Base: ₹${(u.monthlySalary || 0).toLocaleString()}</option>`).join("");
+      }
+      document.getElementById("edit-sal-base-input").value = "";
+      App.openModal("edit-salary-modal");
+    });
+
+    // Submit Salary Transaction (Advance / Payout)
+    document.getElementById("salary-entry-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const currentUsers = await window.DB_Adapter.getUsers();
+      const staffId = document.getElementById("sal-staff-select").value;
+      const type = document.getElementById("sal-type-select").value;
+      const amount = parseFloat(document.getElementById("sal-amount-input").value) || 0;
+      const date = document.getElementById("sal-date-input").value;
+      const paymentMode = document.getElementById("sal-mode-select").value;
+      const monthYear = document.getElementById("sal-month-input").value;
+      const remarks = document.getElementById("sal-remarks-input").value.trim();
+
+      if (!staffId || amount <= 0) {
+        alert("Please select staff and enter valid amount.");
+        return;
+      }
+
+      const targetUser = currentUsers.find(u => u.id === staffId);
+      if (!targetUser) return;
+
+      const salObj = {
+        staffId,
+        staffName: targetUser.name,
+        type,
+        amount,
+        date,
+        paymentMode,
+        monthYear,
+        remarks,
+        recordedBy: AuthManager.currentUser?.name || "Admin"
+      };
+
+      await window.DB_Adapter.saveSalaryRecord(salObj);
+
+      await window.DB_Adapter.addLog({
+        user: AuthManager.currentUser?.name || "Admin",
+        username: AuthManager.currentUser?.username || "admin",
+        role: "Admin",
+        action: "Stock Changes",
+        details: `Recorded ${type === 'ADVANCE' ? 'Advance Salary' : 'Salary Payout'} for "${targetUser.name}": ₹${amount.toLocaleString()} (${paymentMode})`
+      });
+
+      App.showToast(`Salary transaction of ₹${amount.toLocaleString()} recorded for ${targetUser.name}!`);
+      document.getElementById("salary-entry-form").reset();
+      document.getElementById("sal-date-input").value = todayStr;
+      document.getElementById("sal-month-input").value = monthStr;
+      renderSalaryLedger();
+    });
+
+    // Delete Salary Transaction
+    window.deleteSalaryRecord = async (salId) => {
+      if (await App.confirm("Delete this salary transaction record?")) {
+        await window.DB_Adapter.deleteSalaryRecord(salId);
+        App.showToast("Salary transaction deleted.");
+        renderSalaryLedger();
+      }
+    };
+
+    // Edit Base Monthly Salary Modal Handler
+    window.openEditBaseSalaryModal = async (staffId) => {
+      const currentUsers = await window.DB_Adapter.getUsers();
+      const user = currentUsers.find(u => u.id === staffId);
+      if (!user) return;
+
+      const modalStaffSelect = document.getElementById("edit-sal-staff-select");
+      if (modalStaffSelect) {
+        modalStaffSelect.innerHTML = `<option value="">-- Choose Staff Member --</option>` +
+          currentUsers.map(u => `<option value="${u.id}">${u.name || u.username} (@${u.username || 'user'}) - Base: ₹${(u.monthlySalary || 0).toLocaleString()}</option>`).join("");
+        modalStaffSelect.value = user.id;
+      }
+
+      document.getElementById("edit-sal-staff-id").value = user.id;
+      document.getElementById("edit-sal-base-input").value = user.monthlySalary || "";
+
+      App.openModal("edit-salary-modal");
+    };
+
+    // When staff select changes in edit-salary-modal, load existing salary
+    document.getElementById("edit-sal-staff-select")?.addEventListener("change", async (e) => {
+      const staffId = e.target.value;
+      if (!staffId) return;
+      const currentUsers = await window.DB_Adapter.getUsers();
+      const user = currentUsers.find(u => u.id === staffId);
+      if (user) {
+        document.getElementById("edit-sal-staff-id").value = user.id;
+        document.getElementById("edit-sal-base-input").value = user.monthlySalary || "";
+      }
+    });
+
+    // Save Base Salary Button Listener
+    document.getElementById("save-base-salary-btn").addEventListener("click", async () => {
+      let staffId = document.getElementById("edit-sal-staff-id").value;
+      const selectVal = document.getElementById("edit-sal-staff-select").value;
+      if (selectVal) staffId = selectVal;
+
+      const baseSalary = parseFloat(document.getElementById("edit-sal-base-input").value) || 0;
+
+      if (!staffId) {
+        alert("Please select a staff member.");
+        return;
+      }
+
+      const currentUsers = await window.DB_Adapter.getUsers();
+      const user = currentUsers.find(u => u.id === staffId);
+      if (!user) {
+        alert("Selected staff member not found.");
+        return;
+      }
+
+      user.monthlySalary = baseSalary;
+      await window.DB_Adapter.saveUser(user);
+
+      App.closeModal("edit-salary-modal");
+      App.showToast(`Updated monthly base salary for ${user.name} to ₹${baseSalary.toLocaleString()}`);
+      await renderSalaryLedger();
+    });
+
+    // ----------------------------------------------------
+    // LEAVE REQUESTS MANAGEMENT ENGINE
+    // ----------------------------------------------------
+    const renderLeaveRequests = async () => {
+      const allLeaves = await window.DB_Adapter.getLeaveRequests();
+
+      const pendingCount = allLeaves.filter(l => l.status === "Pending").length;
+      const approvedCount = allLeaves.filter(l => l.status === "Approved").length;
+      const rejectedCount = allLeaves.filter(l => l.status === "Rejected").length;
+
+      document.getElementById("leave-stat-pending").textContent = pendingCount;
+      document.getElementById("leave-stat-approved").textContent = approvedCount;
+      document.getElementById("leave-stat-rejected").textContent = rejectedCount;
+
+      // Show/hide pending badge on tab
+      const badge = document.getElementById("leave-pending-badge");
+      if (pendingCount > 0) {
+        badge.textContent = pendingCount;
+        badge.style.display = "inline";
+      } else {
+        badge.style.display = "none";
+      }
+
+      const tbody = document.getElementById("leave-requests-tbody");
+      if (allLeaves.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state">No leave requests found.</div></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = allLeaves.map(leave => {
+        const daysDiff = Math.ceil((new Date(leave.toDate) - new Date(leave.fromDate)) / (1000 * 60 * 60 * 24)) + 1;
+        const appliedAt = new Date(leave.appliedAt).toLocaleDateString("en-IN", { day:"numeric", month:"short", year:"numeric" });
+        
+        let statusBadge = '';
+        if (leave.status === "Pending") {
+          statusBadge = `<span class="badge badge-damaged" style="background:rgba(245,158,11,0.15); color:#f59e0b;">🟡 PENDING</span>`;
+        } else if (leave.status === "Approved") {
+          statusBadge = `<span class="badge badge-available">✅ APPROVED</span>`;
+        } else {
+          statusBadge = `<span class="badge" style="background:rgba(239,68,68,0.15); color:#ef4444;">❌ REJECTED</span>`;
+        }
+
+        const actionBtns = leave.status === "Pending" ? `
+          <div class="table-actions" style="justify-content:flex-end; gap:4px;">
+            <button class="action-btn" onclick="openLeaveReview('${leave.id}', 'Approved')" title="Approve" style="color:#10b981;"><i class="ri-check-line"></i> Approve</button>
+            <button class="action-btn danger" onclick="openLeaveReview('${leave.id}', 'Rejected')" title="Reject"><i class="ri-close-line"></i> Reject</button>
+          </div>
+        ` : `<span style="font-size:11px; color:var(--text-muted);">${leave.adminRemarks || '—'}</span>`;
+
+        return `
+          <tr>
+            <td><strong style="font-size:14px;">${leave.staffName}</strong></td>
+            <td style="font-weight:600; color:var(--primary);">${leave.fromDate}</td>
+            <td style="font-weight:600; color:var(--primary);">${leave.toDate}</td>
+            <td><span style="font-weight:700;">${daysDiff}</span></td>
+            <td style="font-size:12px; max-width:180px;">${leave.reason}</td>
+            <td>${statusBadge}</td>
+            <td style="font-size:12px; color:var(--text-muted);">${appliedAt}</td>
+            <td style="text-align:right;">${actionBtns}</td>
+          </tr>
+        `;
+      }).join("");
+    };
+
+    // Initial render of leave requests (for badge count)
+    renderLeaveRequests();
+
+    // Open Leave Review Modal
+    window.openLeaveReview = (leaveId, action) => {
+      document.getElementById("leave-review-id").value = leaveId;
+      document.getElementById("leave-review-action").value = action;
+      document.getElementById("leave-review-remarks").value = "";
+      document.getElementById("leave-review-title").textContent = action === "Approved" ? "✅ Approve Leave Request" : "❌ Reject Leave Request";
+
+      // Populate details
+      window.DB_Adapter.getLeaveRequests().then(allLeaves => {
+        const leave = allLeaves.find(l => l.id === leaveId);
+        if (leave) {
+          const daysDiff = Math.ceil((new Date(leave.toDate) - new Date(leave.fromDate)) / (1000 * 60 * 60 * 24)) + 1;
+          document.getElementById("leave-review-details").innerHTML = `
+            <div style="font-weight:700; font-size:15px; margin-bottom:6px;">${leave.staffName}</div>
+            <div style="font-size:13px; margin-bottom:4px;"><i class="ri-calendar-line" style="color:var(--primary);"></i> ${leave.fromDate} — ${leave.toDate} (${daysDiff} day${daysDiff > 1 ? 's' : ''})</div>
+            <div style="font-size:13px; color:var(--text-muted);"><i class="ri-chat-quote-line"></i> ${leave.reason}</div>
+          `;
+        }
+      });
+
+      App.openModal("leave-review-modal");
+    };
+
+    // Submit Leave Review
+    document.getElementById("leave-review-submit-btn").addEventListener("click", async () => {
+      const leaveId = document.getElementById("leave-review-id").value;
+      const action = document.getElementById("leave-review-action").value;
+      const remarks = document.getElementById("leave-review-remarks").value.trim();
+
+      const allLeaves = await window.DB_Adapter.getLeaveRequests();
+      const leave = allLeaves.find(l => l.id === leaveId);
+      if (!leave) return;
+
+      // Update leave request status
+      leave.status = action;
+      leave.adminRemarks = remarks;
+      leave.reviewedBy = AuthManager.currentUser?.name || "Admin";
+      leave.reviewedAt = new Date().toISOString();
+      await window.DB_Adapter.saveLeaveRequest(leave);
+
+      // If approved, auto-create attendance records with "Leave" status for each date in range
+      if (action === "Approved") {
+        const fromDate = new Date(leave.fromDate);
+        const toDate = new Date(leave.toDate);
+        
+        for (let d = new Date(fromDate); d <= toDate; d.setDate(d.getDate() + 1)) {
+          const dateStr = d.toISOString().split("T")[0];
+          await window.DB_Adapter.saveAttendanceRecord({
+            staffId: leave.staffId,
+            staffName: leave.staffName,
+            date: dateStr,
+            status: "Leave",
+            remarks: `Approved leave: ${leave.reason}`,
+            recordedBy: AuthManager.currentUser?.name || "Admin"
+          });
+        }
+      }
+
+      await window.DB_Adapter.addLog({
+        user: AuthManager.currentUser?.name || "Admin",
+        username: AuthManager.currentUser?.username || "admin",
+        role: "Admin",
+        action: "Leave Review",
+        details: `${action} leave request from "${leave.staffName}" (${leave.fromDate} to ${leave.toDate})${remarks ? ': ' + remarks : ''}`
+      });
+
+      App.closeModal("leave-review-modal");
+      App.showToast(`Leave request ${action.toLowerCase()} for ${leave.staffName}!`);
+      renderLeaveRequests();
+      renderAttendanceMarking();
+    });
+
+    // ----------------------------------------------------
+    // STAFF GPS ATTENDANCE INSPECTOR ENGINE FOR ADMIN
+    // ----------------------------------------------------
+    window.renderPayrollGpsAttendance = async () => {
+      const logs = await window.DB_Adapter.getGpsAttendance();
+      const users = await window.DB_Adapter.getUsers();
+
+      // Populate filter dropdown
+      const filterSelect = document.getElementById("payroll-gps-staff-filter");
+      if (filterSelect && filterSelect.options.length <= 1) {
+        filterSelect.innerHTML = `<option value="All">All Staff Members</option>` +
+          users.map(u => `<option value="${u.username}">${u.name} (@${u.username})</option>`).join("");
+        filterSelect.addEventListener("change", renderPayrollGpsAttendance);
+      }
+
+      const selectedStaff = filterSelect?.value || "All";
+      let filteredLogs = logs;
+      if (selectedStaff !== "All") {
+        filteredLogs = logs.filter(l => l.username === selectedStaff || l.userId === selectedStaff);
+      }
+
+      // Render Full Inspector List
+      const fullListEl = document.getElementById("payroll-gps-full-list");
+      if (fullListEl) {
+        if (filteredLogs.length === 0) {
+          fullListEl.innerHTML = `
+            <div style="padding:24px; text-align:center; color:var(--text-muted);">
+              <i class="ri-map-pin-line" style="font-size:36px; display:block; margin-bottom:6px;"></i>
+              No GPS Attendance records found.
+            </div>
+          `;
+        } else {
+          fullListEl.innerHTML = filteredLogs.map(log => {
+            const isOK = log.locationStatus === "IN STORE RANGE";
+            const badgeClass = isOK ? "background:rgba(16,185,129,0.15); color:#10b981;" : "background:rgba(239,68,68,0.15); color:#ef4444;";
+            const dateFmt = window.formatDDMMYYYY ? window.formatDDMMYYYY(log.date || log.createdAt) : log.date;
+
+            return `
+              <div style="padding:12px 16px; border-radius:var(--radius-md); background:var(--bg-secondary); border:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:12px;">
+                  <div style="width:36px; height:36px; border-radius:50%; background:rgba(79,70,229,0.15); color:var(--primary); display:flex; align-items:center; justify-content:center; font-weight:800;">
+                    ${(log.userName || log.username || 'U').charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <div style="font-weight:800; font-size:14px;">${log.userName || log.username} <span style="font-size:11px; color:var(--text-muted);">(@${log.username})</span></div>
+                    <div style="font-size:11px; color:var(--text-muted);"><i class="ri-calendar-line"></i> Date: <strong>${dateFmt}</strong></div>
+                  </div>
+                </div>
+                <div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">
+                  <div style="font-size:12px;">
+                    <span style="color:var(--text-muted);">In:</span> <strong style="color:#10b981;">${log.clockInTime || 'N/A'}</strong> |
+                    <span style="color:var(--text-muted);">Out:</span> <strong style="color:${log.clockOutTime ? '#ef4444' : '#f59e0b'};">${log.clockOutTime || 'Shift Active'}</strong>
+                  </div>
+                  <span style="font-size:11px; font-weight:800; padding:3px 8px; border-radius:12px; ${badgeClass}">
+                    ${log.locationStatus || 'GPS Logged'}
+                  </span>
+                  ${log.mapsLink ? `
+                    <a href="${log.mapsLink}" target="_blank" class="btn btn-secondary btn-sm" style="font-size:11px; padding:3px 8px;">
+                      <i class="ri-map-pin-2-line" style="color:#ef4444;"></i> Map Pin
+                    </a>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+
+      // Render Daily Register Audit List (Today's Clock-Ins)
+      const dailyListEl = document.getElementById("payroll-daily-gps-list");
+      if (dailyListEl) {
+        const todayStr = new Date().toISOString().split("T")[0];
+        const todayLogs = logs.filter(l => l.date === todayStr);
+
+        if (todayLogs.length === 0) {
+          dailyListEl.innerHTML = `
+            <div style="padding:16px; text-align:center; color:var(--text-muted); font-size:12px; background:var(--bg-secondary); border-radius:6px;">
+              No staff members have clocked in with GPS for today yet.
+            </div>
+          `;
+        } else {
+          dailyListEl.innerHTML = todayLogs.map(log => {
+            const isOK = log.locationStatus === "IN STORE RANGE";
+            const badgeStyle = isOK ? "color:#10b981; background:rgba(16,185,129,0.15);" : "color:#ef4444; background:rgba(239,68,68,0.15);";
+            return `
+              <div style="padding:10px 14px; border-radius:6px; background:var(--bg-secondary); border:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div style="font-size:13px; font-weight:700;">
+                  <i class="ri-user-check-line" style="color:#10b981;"></i> ${log.userName || log.username} <span style="font-size:11px; font-weight:500; color:var(--text-muted);">(Clock-In: ${log.clockInTime})</span>
+                </div>
+                <div style="display:flex; gap:10px; align-items:center;">
+                  <span style="font-size:10px; font-weight:800; padding:2px 8px; border-radius:10px; ${badgeStyle}">${log.locationStatus} (${log.distanceMeters || 0}m)</span>
+                  ${log.mapsLink ? `<a href="${log.mapsLink}" target="_blank" style="font-size:11px; font-weight:700; color:var(--primary); text-decoration:none;"><i class="ri-map-pin-line"></i> Pin</a>` : ''}
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+    };
+
+    // Initial Audit Call
+    renderPayrollGpsAttendance();
+
+    // ----------------------------------------------------
+    // TAB SWITCHER
+    // ----------------------------------------------------
+    const tabAtt = document.getElementById("tab-btn-att");
+    const tabSal = document.getElementById("tab-btn-sal");
+    const tabLog = document.getElementById("tab-btn-log");
+    const tabLeave = document.getElementById("tab-btn-leave");
+
+    const secAtt = document.getElementById("section-attendance");
+    const secSal = document.getElementById("section-salary");
+    const secLog = document.getElementById("section-log");
+    const secLeave = document.getElementById("section-leave");
+    const secGps = document.getElementById("section-gps-attendance");
+
+    const allTabs = [tabAtt, tabSal, tabLog, tabLeave].filter(Boolean);
+    const allSections = [secAtt, secGps, secSal, secLog, secLeave].filter(Boolean);
+
+    const setActiveTab = (btn, sec) => {
+      allTabs.forEach(b => { if (b) b.className = "btn btn-secondary"; });
+      allSections.forEach(s => { if (s) s.style.display = "none"; });
+      if (btn) btn.className = "btn btn-primary";
+      if (sec) sec.style.display = "block";
+    };
+
+    if (tabAtt) tabAtt.addEventListener("click", () => {
+      setActiveTab(tabAtt, secAtt);
+      renderPayrollGpsAttendance();
+    });
+    if (tabSal) tabSal.addEventListener("click", () => {
+      setActiveTab(tabSal, secSal);
+      renderSalaryLedger();
+    });
+    if (tabLog) tabLog.addEventListener("click", () => {
+      setActiveTab(tabLog, secLog);
+      renderSalaryLedger();
+    });
+    if (tabLeave) tabLeave.addEventListener("click", () => {
+      setActiveTab(tabLeave, secLeave);
+      renderLeaveRequests();
+    });
+
+    // Initial Load for all sections on first page open with loading feedback
+    App.renderLoadingState("att-marking-tbody", "Loading Staff Attendance...");
+    App.renderLoadingState("staff-salary-ledger-tbody", "Loading Salary Ledger...");
+    App.renderLoadingState("leave-requests-tbody", "Loading Leave Applications...");
+
+    await renderAttendanceMarking();
+    await renderPayrollGpsAttendance();
+    await renderSalaryLedger();
+    await renderLeaveRequests();
+
+    const refreshPayrollData = async () => {
+      await renderAttendanceMarking();
+      await renderPayrollGpsAttendance();
+      await renderSalaryLedger();
+      await renderLeaveRequests();
+    };
+
+    // Realtime Database Auto-Refresh Listeners
+    if (window.DB_Adapter?.subscribe) {
+      window.DB_Adapter.subscribe('users', refreshPayrollData);
+      window.DB_Adapter.subscribe('staff_attendance', refreshPayrollData);
+      window.DB_Adapter.subscribe('staff_salary_records', refreshPayrollData);
+      window.DB_Adapter.subscribe('leave_requests', refreshPayrollData);
+      window.DB_Adapter.subscribe('gps_attendance', refreshPayrollData);
+    }
+
+    // Window Focus / Visibility Auto-Refresh
+    window.addEventListener("focus", refreshPayrollData);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshPayrollData();
+    });
+  });
+</script>
+</body>
+</html>

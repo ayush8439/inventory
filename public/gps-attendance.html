@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPS Attendance System | Mobile Hub, Modinagar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+  <style>
+    .gps-card { background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:24px; margin-bottom:24px; transition:all 0.3s ease; }
+    .gps-clock-display { font-size:36px; font-weight:900; font-family:var(--font-heading); color:var(--primary); letter-spacing:1px; }
+    .gps-status-pill { display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:20px; font-size:12px; font-weight:700; }
+    .gps-pill-active { background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3); }
+    .gps-pill-warning { background:rgba(245,158,11,0.15); color:#f59e0b; border:1px solid rgba(245,158,11,0.3); }
+    .gps-pill-danger { background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.3); }
+    .gps-btn-clockin { background:linear-gradient(135deg, #10b981 0%, #059669 100%); color:#fff; border:none; padding:14px 28px; font-size:16px; font-weight:800; border-radius:var(--radius-md); cursor:pointer; box-shadow:0 4px 14px rgba(16,185,129,0.3); transition:all 0.2s ease; display:inline-flex; align-items:center; gap:10px; }
+    .gps-btn-clockin:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(16,185,129,0.4); }
+    .gps-btn-clockout { background:linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color:#fff; border:none; padding:14px 28px; font-size:16px; font-weight:800; border-radius:var(--radius-md); cursor:pointer; box-shadow:0 4px 14px rgba(239,68,68,0.3); transition:all 0.2s ease; display:inline-flex; align-items:center; gap:10px; }
+    .gps-btn-clockout:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(239,68,68,0.4); }
+    .gps-log-row { padding:12px 16px; border-radius:var(--radius-md); background:var(--bg-secondary); border:1px solid var(--border-color); margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; transition:transform 0.2s ease, box-shadow 0.2s ease; }
+    .gps-log-row:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,0.06); }
+
+    /* Preset Filter Pills Styling */
+    .filter-preset-bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; align-items:center; }
+    .preset-pill { background:var(--bg-secondary); border:1px solid var(--border-color); color:var(--text-muted); padding:6px 14px; border-radius:20px; font-size:12px; font-weight:700; cursor:pointer; transition:all 0.2s ease; display:inline-flex; align-items:center; gap:5px; }
+    .preset-pill:hover { background:var(--card-bg); color:var(--text-main); border-color:var(--primary); transform:translateY(-1px); }
+    .preset-pill.active { background:linear-gradient(135deg, var(--primary) 0%, #4338ca 100%); color:#ffffff; border-color:transparent; box-shadow:0 4px 14px rgba(79,70,229,0.3); }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">📱</div>
+      <div class="logo-text" style="font-size:16px;">Mobile <span>Hub</span>, Modinagar</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+      <a href="inventory.html" class="nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+      <a href="add-device.html" class="nav-item"><i class="ri-add-circle-line"></i> Add Device & Sales</a>
+      <a href="customers.html" class="nav-item"><i class="ri-user-shared-line"></i> Customer Management</a>
+      <a href="invoice.html" class="nav-item"><i class="ri-file-paper-2-line"></i> Tax Invoice Generator</a>
+      <a href="gps-attendance.html" class="nav-item active"><i class="ri-map-pin-user-line"></i> GPS Attendance</a>
+      <a href="staff-attendance.html" class="nav-item"><i class="ri-calendar-check-line"></i> My Attendance</a>
+      <a href="staff-payroll.html" class="nav-item admin-only"><i class="ri-user-star-line"></i> Attendance & Payroll</a>
+      <a href="finance.html" class="nav-item"><i class="ri-bank-card-line"></i> Finance & EMI</a>
+      <a href="activity.html" class="nav-item admin-only"><i class="ri-history-line"></i> Activity Logs</a>
+      <a href="settings.html" class="nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="avatar"><i class="ri-user-3-line"></i></div>
+        <div class="user-info">
+          <div class="user-name">Loading...</div>
+          <div class="user-role">USER</div>
+        </div>
+        <button onclick="AuthManager.logout()" class="icon-btn" title="Logout" style="width:32px; height:32px;"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Sticky Header -->
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menu-toggle-btn"><i class="ri-menu-line"></i></button>
+        <h1 class="page-title"><i class="ri-map-pin-user-line" style="color:var(--primary);"></i> GPS Attendance System</h1>
+      </div>
+      <div class="header-actions">
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content">
+
+      <!-- GPS Clock-In Banner Card -->
+      <div class="gps-card" style="background:linear-gradient(135deg, rgba(79,70,229,0.08) 0%, rgba(16,185,129,0.08) 100%); border:1.5px solid rgba(79,70,229,0.2);">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
+          <div>
+            <div style="font-size:12px; font-weight:800; color:var(--primary); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px;">
+              📍 REAL-TIME LOCATION VERIFIED ATTENDANCE
+            </div>
+            <h2 style="margin:0; font-family:var(--font-heading); font-size:22px; font-weight:900;" id="user-display-name">Welcome!</h2>
+            <div style="font-size:13px; color:var(--text-muted); margin-top:2px;" id="user-display-role">Staff Member</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="gps-clock-display" id="live-time-display">00:00:00 AM</div>
+            <div style="font-size:12px; font-weight:700; color:var(--text-muted);" id="today-date-display">--/--/----</div>
+          </div>
+        </div>
+
+        <!-- Live Location Box -->
+        <div style="background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:16px; margin-bottom:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px; border-bottom:1px dashed var(--border-color); padding-bottom:8px;">
+            <div style="font-weight:800; font-size:13px; display:flex; align-items:center; gap:6px; color:var(--primary);">
+              <i class="ri-radar-line" style="font-size:16px;"></i> Live GPS Location Status
+            </div>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <span style="font-size:11px; font-weight:700; color:var(--text-muted); background:var(--bg-secondary); padding:3px 8px; border-radius:4px; border:1px solid var(--border-color);">
+                🏪 Store: 28.835527, 77.576066 (Mobile Hub)
+              </span>
+              <button class="btn btn-secondary btn-sm" onclick="fetchGpsLocation()" style="font-size:11px; padding:4px 10px;">
+                <i class="ri-refresh-line"></i> Refresh GPS
+              </button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:12px;" id="gps-info-box">
+            <div>
+              <div style="font-size:11px; color:var(--text-muted);">Your Current Coordinates</div>
+              <div style="font-weight:700; font-size:13px;" id="gps-coords">Fetching GPS...</div>
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--text-muted);">Geofence Range (≤ 10m)</div>
+              <div id="gps-geofence-status"><span class="gps-status-pill gps-pill-warning">Locating...</span></div>
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--text-muted);">Distance from Store</div>
+              <div style="font-weight:700; font-size:13px;" id="gps-distance">-- meters</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:center;" id="gps-action-buttons">
+          <button class="gps-btn-clockin" id="btn-clock-in" onclick="handleClockIn()">
+            <i class="ri-map-pin-user-line"></i> 🟢 Clock-In with GPS
+          </button>
+          <button class="gps-btn-clockout" id="btn-clock-out" onclick="handleClockOut()" style="display:none;">
+            <i class="ri-logout-circle-r-line"></i> 🔴 Clock-Out with GPS
+          </button>
+          <span style="font-size:12px; font-weight:700; color:var(--text-muted);" id="today-status-text">Today's Status: Not Clocked In</span>
+        </div>
+      </div>
+
+      <!-- Attendance Records & Logs Section -->
+      <div class="glass-card" style="max-width:1100px; margin:0 auto;">
+        
+        <div class="section-header" style="margin-bottom:16px; flex-wrap:wrap; gap:12px;">
+          <div>
+            <div class="section-title"><i class="ri-time-line" style="color:var(--primary);"></i> GPS Attendance & Total Hours Inspector</div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">Filter staff attendance by date range and inspect total hours worked in store.</p>
+          </div>
+          <div id="admin-staff-selector-container">
+            <select id="gps-filter-staff" class="form-control" style="width:180px; font-size:12px; padding:6px 10px; font-weight:700;">
+              <option value="All">All Staff Members</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Filter Preset Pills Panel -->
+        <div class="filter-preset-bar" id="preset-pills-bar">
+          <span style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-right:4px;">Quick Filter:</span>
+          <button type="button" class="preset-pill active" data-preset="Today" onclick="applyPresetFilter('Today')">
+            <i class="ri-calendar-event-line"></i> Today
+          </button>
+          <button type="button" class="preset-pill" data-preset="Yesterday" onclick="applyPresetFilter('Yesterday')">
+            <i class="ri-history-line"></i> Yesterday
+          </button>
+          <button type="button" class="preset-pill" data-preset="This Week" onclick="applyPresetFilter('This Week')">
+            <i class="ri-calendar-check-line"></i> This Week
+          </button>
+          <button type="button" class="preset-pill" data-preset="Last 7 Days" onclick="applyPresetFilter('Last 7 Days')">
+            <i class="ri-calendar-line"></i> Last 7 Days
+          </button>
+          <button type="button" class="preset-pill" data-preset="This Month" onclick="applyPresetFilter('This Month')">
+            <i class="ri-calendar-todo-line"></i> This Month
+          </button>
+          <button type="button" class="preset-pill" data-preset="Last Month" onclick="applyPresetFilter('Last Month')">
+            <i class="ri-calendar-2-line"></i> Last Month
+          </button>
+          <button type="button" class="preset-pill" data-preset="Custom" onclick="applyPresetFilter('Custom')">
+            <i class="ri-sound-module-line"></i> Custom Range
+          </button>
+        </div>
+
+        <!-- Custom Date Range Picker Container -->
+        <div id="custom-date-range-box" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; background:var(--bg-secondary); padding:12px; border-radius:var(--radius-md); border:1px solid var(--border-color); margin-bottom:20px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">FROM DATE</label>
+            <input type="date" id="gps-filter-from-date" class="form-control" style="width:140px; font-size:12px; padding:5px 8px; font-weight:700;" />
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:4px;">TO DATE</label>
+            <input type="date" id="gps-filter-to-date" class="form-control" style="width:140px; font-size:12px; padding:5px 8px; font-weight:700;" />
+          </div>
+          <div style="align-self:end;">
+            <button class="btn btn-primary btn-sm" onclick="handleCustomDateApply()" style="height:32px; font-size:12px;"><i class="ri-check-line"></i> Apply Date Filter</button>
+          </div>
+        </div>
+
+        <!-- Top Summary Cards (4 Metrics Grid) -->
+        <div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:24px;">
+          
+          <div class="metric-card">
+            <div class="metric-icon" style="background:rgba(79,70,229,0.15); color:var(--primary);"><i class="ri-calendar-event-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="summary-date-range" style="font-size:13px; font-weight:900; color:var(--text-main); line-height:1.2;">Today</div>
+              <div class="metric-label" id="summary-date-sub">Selected Date Range</div>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon" style="background:rgba(245,158,11,0.15); color:#f59e0b;"><i class="ri-file-list-3-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="summary-total-sessions" style="color:var(--text-main);">0</div>
+              <div class="metric-label">Number of Records</div>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon" style="background:rgba(16,185,129,0.15); color:#10b981;"><i class="ri-time-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="summary-total-hours" style="color:#10b981;">0h 0m</div>
+              <div class="metric-label">Total Store Hours</div>
+            </div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-icon" style="background:rgba(2,132,199,0.15); color:#0284c7;"><i class="ri-speed-up-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="summary-avg-hours" style="color:#0284c7;">0.0 hrs/day</div>
+              <div class="metric-label">Average Hours per Day</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Per-Staff Hours Breakdown Table (Admin Only) -->
+        <div id="admin-staff-hours-summary-box" style="margin-bottom:24px; display:none;">
+          <div style="font-weight:800; font-size:14px; margin-bottom:10px; color:var(--primary); display:flex; align-items:center; gap:6px;">
+            <i class="ri-user-shared-line"></i> Staff Hours Breakdown Summary
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="table" style="width:100%; font-size:12px;">
+              <thead>
+                <tr style="background:var(--bg-secondary);">
+                  <th>STAFF MEMBER</th>
+                  <th style="text-align:center;">COMPLETED SHIFTS</th>
+                  <th style="text-align:right;">TOTAL STORE TIME</th>
+                  <th style="text-align:center;">CURRENT SHIFT STATUS</th>
+                </tr>
+              </thead>
+              <tbody id="staff-hours-summary-tbody">
+                <!-- Dynamically Populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="font-weight:800; font-size:14px; margin-bottom:12px; color:var(--text-main); display:flex; justify-content:space-between; align-items:center;">
+          <span><i class="ri-list-check-2" style="color:var(--primary);"></i> Detailed Session Activity Logs</span>
+          <span style="font-size:11px; font-weight:700; color:var(--text-muted);" id="logs-count-badge">0 Logs</span>
+        </div>
+
+        <div id="gps-attendance-list" style="display:flex; flex-direction:column; gap:10px;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bottom-nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+    <a href="inventory.html" class="bottom-nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+    <a href="add-device.html" class="bottom-nav-item"><i class="ri-add-circle-line"></i> Add</a>
+    <a href="gps-attendance.html" class="bottom-nav-item active"><i class="ri-map-pin-user-line"></i> GPS</a>
+    <a href="staff-attendance.html" class="bottom-nav-item"><i class="ri-calendar-check-line"></i> Attendance</a>
+    <a href="finance.html" class="bottom-nav-item"><i class="ri-bank-card-line"></i> Finance</a>
+    <a href="settings.html" class="bottom-nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+</div>
+
+<!-- MODAL: EDIT GPS CLOCK-IN / CLOCK-OUT TIMES (ADMIN ONLY) -->
+<div class="modal-overlay" id="edit-gps-modal">
+  <div class="modal" style="max-width:500px; width:95%;">
+    <div class="modal-header">
+      <h3 class="modal-title"><i class="ri-time-line" style="color:var(--primary);"></i> Edit Staff GPS Attendance Times</h3>
+      <button class="icon-btn modal-close-btn" onclick="App.closeModal('edit-gps-modal')"><i class="ri-close-line"></i></button>
+    </div>
+    <form id="edit-gps-form">
+      <div class="modal-body" style="padding:20px;">
+        <input type="hidden" id="edit-gps-id" />
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label"><i class="ri-user-line"></i> Staff Member</label>
+          <input type="text" id="edit-gps-staff-name" class="form-control" readonly style="background:var(--bg-secondary); font-weight:700;" />
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label"><i class="ri-calendar-line"></i> Attendance Date</label>
+          <input type="date" id="edit-gps-date" class="form-control" required style="font-weight:700;" />
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+          <div class="form-group">
+            <label class="form-label"><i class="ri-login-circle-line" style="color:#10b981;"></i> Clock-In Time</label>
+            <input type="text" id="edit-gps-clock-in" class="form-control" placeholder="e.g. 09:30 AM or 09:30" required style="font-weight:700; color:#10b981;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label"><i class="ri-logout-circle-line" style="color:#ef4444;"></i> Clock-Out Time</label>
+            <input type="text" id="edit-gps-clock-out" class="form-control" placeholder="e.g. 07:00 PM or 19:00" style="font-weight:700; color:#ef4444;" />
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label"><i class="ri-map-pin-line"></i> Location Status</label>
+          <select id="edit-gps-status" class="form-control" style="font-weight:700;">
+            <option value="IN STORE RANGE">✅ IN STORE RANGE (GPS Verified)</option>
+            <option value="MANUALLY ADJUSTED BY ADMIN">🛠️ MANUALLY ADJUSTED BY ADMIN</option>
+            <option value="OUT OF STORE RANGE">⚠️ OUT OF STORE RANGE</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><i class="ri-file-text-line"></i> Admin Notes / Remarks</label>
+          <input type="text" id="edit-gps-notes" class="form-control" placeholder="Reason for editing times..." />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-close-btn" onclick="App.closeModal('edit-gps-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="ri-save-line"></i> Save Updated Times</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  AuthManager.requireAuth(false); // Accessible to ALL ROLES
+  const currentUser = AuthManager.currentUser;
+  App.highlightNav("gps-attendance.html");
+
+  if (window.initFirebaseSystem) {
+    await window.initFirebaseSystem();
+  }
+
+  // Mobile Hub Store Coordinates (Modinagar - Exact User Coordinates)
+  const STORE_LAT = 28.835527;
+  const STORE_LNG = 77.576066;
+  const GEOFENCE_RADIUS_METERS = 10; // STRICT 10-METER DISTANCE LIMIT
+
+  let currentLat = null;
+  let currentLng = null;
+  let currentAccuracy = null;
+  let currentDistanceMeters = null;
+  let isInStoreRange = false;
+
+  // Set User Profile Display
+  document.getElementById("user-display-name").textContent = `Welcome, ${currentUser?.name || currentUser?.username || 'User'}!`;
+  document.getElementById("user-display-role").textContent = `Role: ${(currentUser?.role || 'STAFF').toUpperCase()}`;
+
+  // Live Clock
+  const updateClock = () => {
+    const now = new Date();
+    document.getElementById("live-time-display").textContent = now.toLocaleTimeString();
+    document.getElementById("today-date-display").textContent = formatDDMMYYYY(now);
+  };
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // Date Formatter: DD/MM/YYYY
+  function formatDDMMYYYY(dateObj) {
+    const d = new Date(dateObj);
+    if (isNaN(d.getTime())) return "N/A";
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  }
+
+  // Calculate Distance in meters between 2 coordinates (Haversine formula)
+  function getDistanceMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371000; // Earth radius in meters
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon/2) * Math.sin(dLon/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return Math.round(R * c);
+  }
+
+  // Fetch Geolocation
+  window.fetchGpsLocation = () => {
+    const coordsEl = document.getElementById("gps-coords");
+    const geofenceEl = document.getElementById("gps-geofence-status");
+    const distEl = document.getElementById("gps-distance");
+    const btnClockIn = document.getElementById("btn-clock-in");
+
+    coordsEl.textContent = "📍 Locating GPS...";
+    geofenceEl.innerHTML = `<span class="gps-status-pill gps-pill-warning"><i class="ri-loader-4-line ri-spin"></i> Locating...</span>`;
+
+    if (!navigator.geolocation) {
+      coordsEl.textContent = "Geolocation Not Supported";
+      geofenceEl.innerHTML = `<span class="gps-status-pill gps-pill-danger">GPS Unsupported</span>`;
+      if (btnClockIn) btnClockIn.disabled = true;
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        currentLat = pos.coords.latitude;
+        currentLng = pos.coords.longitude;
+        currentAccuracy = Math.round(pos.coords.accuracy);
+
+        currentDistanceMeters = getDistanceMeters(currentLat, currentLng, STORE_LAT, STORE_LNG);
+        isInStoreRange = currentDistanceMeters <= GEOFENCE_RADIUS_METERS;
+
+        coordsEl.innerHTML = `<strong>${currentLat.toFixed(5)}, ${currentLng.toFixed(5)}</strong> <span style="font-size:11px; color:var(--text-muted);">(±${currentAccuracy}m)</span>`;
+        distEl.textContent = `${currentDistanceMeters.toLocaleString()} meters from store`;
+
+        if (isInStoreRange) {
+          geofenceEl.innerHTML = `<span class="gps-status-pill gps-pill-active"><i class="ri-checkbox-circle-fill"></i> 🟢 IN STORE RANGE (${currentDistanceMeters}m ≤ 10m)</span>`;
+          if (btnClockIn) { btnClockIn.disabled = false; btnClockIn.style.opacity = "1"; btnClockIn.style.cursor = "pointer"; }
+        } else {
+          geofenceEl.innerHTML = `<span class="gps-status-pill gps-pill-danger"><i class="ri-alarm-warning-fill"></i> 🚨 OUT OF RANGE (${currentDistanceMeters}m — Must be within 10m)</span>`;
+          if (btnClockIn) { btnClockIn.disabled = true; btnClockIn.style.opacity = "0.5"; btnClockIn.style.cursor = "not-allowed"; }
+        }
+      },
+      (err) => {
+        console.warn("GPS Error:", err);
+        coordsEl.textContent = "GPS Access Denied / Unavailable";
+        geofenceEl.innerHTML = `<span class="gps-status-pill gps-pill-danger"><i class="ri-close-circle-fill"></i> Location Denied</span>`;
+        distEl.textContent = "N/A";
+        if (btnClockIn) { btnClockIn.disabled = true; btnClockIn.style.opacity = "0.5"; btnClockIn.style.cursor = "not-allowed"; }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
+
+  // Initial Location Fetch
+  fetchGpsLocation();
+
+  // Initialize Filter Dates (Default: Today)
+  const todayDateObj = new Date();
+  const todayISOStr = todayDateObj.toISOString().split("T")[0];
+  if (document.getElementById("gps-filter-from-date")) document.getElementById("gps-filter-from-date").value = todayISOStr;
+  if (document.getElementById("gps-filter-to-date")) document.getElementById("gps-filter-to-date").value = todayISOStr;
+
+  // Check Today's Active Clock-In Status for Current User (Supports Multiple Sessions per Day)
+  const checkTodayStatus = async () => {
+    const records = await window.DB_Adapter.getGpsAttendance();
+    const todayStr = new Date().toISOString().split("T")[0];
+    
+    // Find all sessions for current user today
+    const userTodaySessions = records.filter(r => (r.userId === currentUser.id || r.username === currentUser.username) && r.date === todayStr);
+    
+    // Find if user currently has an ACTIVE (un-clocked-out) session
+    const activeSession = userTodaySessions.find(r => !r.clockOutTime);
+
+    const btnClockIn = document.getElementById("btn-clock-in");
+    const btnClockOut = document.getElementById("btn-clock-out");
+    const statusText = document.getElementById("today-status-text");
+
+    if (activeSession) {
+      btnClockIn.style.display = "none";
+      btnClockOut.style.display = "inline-flex";
+      statusText.innerHTML = `🟢 Active Shift Session #${userTodaySessions.length}: <span style="color:#10b981; font-weight:900;">Clocked In at ${activeSession.clockInTime}</span>`;
+    } else {
+      btnClockIn.style.display = "inline-flex";
+      btnClockOut.style.display = "none";
+
+      const completedCount = userTodaySessions.filter(r => r.clockOutTime).length;
+      const totalMinsToday = userTodaySessions.reduce((s, r) => s + (r.durationMinutes || 0), 0);
+      const hrsToday = Math.floor(totalMinsToday / 60);
+      const minsToday = totalMinsToday % 60;
+
+      if (completedCount > 0) {
+        statusText.innerHTML = `✅ Today's Activity: <span style="color:#10b981; font-weight:800;">${completedCount} Completed Sessions (${hrsToday}h ${minsToday}m Total)</span> • Ready for next Clock-In`;
+      } else {
+        statusText.textContent = "Today's Status: Not Clocked In Yet";
+      }
+    }
+  };
+
+  await checkTodayStatus();
+
+  // Clock In Handler (WITH STRICT 10M VALIDATION & MULTIPLE SESSIONS)
+  window.handleClockIn = async () => {
+    if (!currentLat || !currentLng) {
+      alert("⚠️ GPS Location Required: Please wait for your GPS location to lock or enable Location permissions.");
+      fetchGpsLocation();
+      return;
+    }
+
+    if (currentDistanceMeters > GEOFENCE_RADIUS_METERS) {
+      alert(`🚨 ATTENDANCE DENIED!\n\nYou are currently ${currentDistanceMeters} meters away from Mobile Hub.\n\nAttendance can ONLY be taken when you are within 10 meters of the store location.`);
+      return;
+    }
+
+    const now = new Date();
+    const clockInTimeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const mapsLink = `https://www.google.com/maps?q=${currentLat},${currentLng}`;
+    const locationStatus = isInStoreRange ? "IN STORE RANGE" : "OUT OF STORE RANGE";
+
+    const clockInObj = {
+      userId: currentUser.id || currentUser.username,
+      userName: currentUser.name || currentUser.username,
+      username: currentUser.username,
+      role: currentUser.role || "STAFF",
+      clockInTime: clockInTimeStr,
+      lat: currentLat,
+      lng: currentLng,
+      accuracy: currentAccuracy,
+      distanceMeters: currentDistanceMeters,
+      mapsLink: mapsLink,
+      locationStatus: locationStatus
+    };
+
+    await window.DB_Adapter.saveGpsClockIn(clockInObj);
+
+    await window.DB_Adapter.addLog({
+      user: currentUser.name || currentUser.username,
+      username: currentUser.username,
+      role: currentUser.role || "STAFF",
+      action: "GPS Clock-In",
+      details: `GPS Clocked In at ${clockInTimeStr} (${locationStatus}, ${currentDistanceMeters}m from Mobile Hub)`
+    });
+
+    App.showToast(`🟢 Clocked In successfully at ${clockInTimeStr}!`);
+    await checkTodayStatus();
+    renderGpsAttendanceLogs();
+  };
+
+  // Clock Out Handler
+  window.handleClockOut = async () => {
+    const now = new Date();
+    const clockOutTimeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    const clockOutObj = {
+      clockOutTime: clockOutTimeStr,
+      clockOutLat: currentLat,
+      clockOutLng: currentLng
+    };
+
+    const updated = await window.DB_Adapter.saveGpsClockOut(currentUser.id || currentUser.username, clockOutObj);
+
+    await window.DB_Adapter.addLog({
+      user: currentUser.name || currentUser.username,
+      username: currentUser.username,
+      role: currentUser.role || "STAFF",
+      action: "GPS Clock-Out",
+      details: `GPS Clocked Out at ${clockOutTimeStr} (Session Duration: ${updated?.durationText || 'Completed'})`
+    });
+
+    App.showToast(`🔴 Clocked Out successfully at ${clockOutTimeStr}! Shift Duration: ${updated?.durationText || ''}`);
+    await checkTodayStatus();
+    renderGpsAttendanceLogs();
+  };
+
+  // Preset Filter Calculation & Preservation Handler
+  window.applyPresetFilter = (presetName) => {
+    const today = new Date();
+    let fromDate = "";
+    let toDate = "";
+
+    const formatISO = (d) => {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    };
+
+    if (presetName === 'Today') {
+      fromDate = formatISO(today);
+      toDate = formatISO(today);
+    } else if (presetName === 'Yesterday') {
+      const yest = new Date(today);
+      yest.setDate(yest.getDate() - 1);
+      fromDate = formatISO(yest);
+      toDate = formatISO(yest);
+    } else if (presetName === 'This Week') {
+      const d = new Date(today);
+      const day = d.getDay();
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Monday start
+      const monday = new Date(d.setDate(diff));
+      fromDate = formatISO(monday);
+      toDate = formatISO(today);
+    } else if (presetName === 'Last 7 Days') {
+      const d7 = new Date(today);
+      d7.setDate(d7.getDate() - 6);
+      fromDate = formatISO(d7);
+      toDate = formatISO(today);
+    } else if (presetName === 'This Month') {
+      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+      fromDate = formatISO(firstDay);
+      toDate = formatISO(today);
+    } else if (presetName === 'Last Month') {
+      const firstDayLastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const lastDayLastMonth = new Date(today.getFullYear(), today.getMonth(), 0);
+      fromDate = formatISO(firstDayLastMonth);
+      toDate = formatISO(lastDayLastMonth);
+    }
+
+    // Highlight Preset Pill UI
+    document.querySelectorAll(".preset-pill").forEach(pill => {
+      if (pill.getAttribute("data-preset") === presetName) {
+        pill.classList.add("active");
+      } else {
+        pill.classList.remove("active");
+      }
+    });
+
+    const customBox = document.getElementById("custom-date-range-box");
+    if (presetName === 'Custom') {
+      if (customBox) customBox.style.display = "flex";
+    } else {
+      if (customBox) customBox.style.display = "none";
+      if (document.getElementById("gps-filter-from-date")) document.getElementById("gps-filter-from-date").value = fromDate;
+      if (document.getElementById("gps-filter-to-date")) document.getElementById("gps-filter-to-date").value = toDate;
+    }
+
+    // Save Preset in localStorage
+    localStorage.setItem("inv_gps_preset", presetName);
+    if (fromDate) localStorage.setItem("inv_gps_from_date", fromDate);
+    if (toDate) localStorage.setItem("inv_gps_to_date", toDate);
+
+    renderGpsAttendanceLogs();
+  };
+
+  window.handleCustomDateApply = () => {
+    const fromDate = document.getElementById("gps-filter-from-date")?.value || "";
+    const toDate = document.getElementById("gps-filter-to-date")?.value || "";
+    if (fromDate) localStorage.setItem("inv_gps_from_date", fromDate);
+    if (toDate) localStorage.setItem("inv_gps_to_date", toDate);
+    localStorage.setItem("inv_gps_preset", "Custom");
+    renderGpsAttendanceLogs();
+  };
+
+  // Populate Staff Filter for Admin
+  const populateStaffFilter = async () => {
+    const filterSelect = document.getElementById("gps-filter-staff");
+    if (!filterSelect) return;
+
+    if (!AuthManager.isAdmin()) {
+      const staffContainer = document.getElementById("admin-staff-selector-container");
+      if (staffContainer) staffContainer.style.display = "none";
+      return;
+    }
+
+    const users = await window.DB_Adapter.getUsers();
+    filterSelect.innerHTML = `<option value="All">All Staff Members</option>` +
+      users.map(u => `<option value="${u.username}">${u.name} (@${u.username})</option>`).join("");
+
+    const savedStaff = localStorage.getItem("inv_gps_staff_filter") || "All";
+    filterSelect.value = savedStaff;
+
+    filterSelect.addEventListener("change", (e) => {
+      localStorage.setItem("inv_gps_staff_filter", e.target.value);
+      renderGpsAttendanceLogs();
+    });
+  };
+
+  await populateStaffFilter();
+
+  // Restore Preserved Filter State from LocalStorage
+  const restorePreservedFilters = () => {
+    const savedPreset = localStorage.getItem("inv_gps_preset") || "Today";
+    const savedFromDate = localStorage.getItem("inv_gps_from_date");
+    const savedToDate = localStorage.getItem("inv_gps_to_date");
+
+    if (savedPreset === "Custom" && savedFromDate && savedToDate) {
+      if (document.getElementById("gps-filter-from-date")) document.getElementById("gps-filter-from-date").value = savedFromDate;
+      if (document.getElementById("gps-filter-to-date")) document.getElementById("gps-filter-to-date").value = savedToDate;
+      applyPresetFilter("Custom");
+    } else {
+      applyPresetFilter(savedPreset);
+    }
+  };
+
+  // Render GPS Attendance Logs & High Precision Summary Cards
+  window.renderGpsAttendanceLogs = async () => {
+    const fromDate = document.getElementById("gps-filter-from-date")?.value || "";
+    const toDate = document.getElementById("gps-filter-to-date")?.value || "";
+    const filterStaff = document.getElementById("gps-filter-staff")?.value || "All";
+    const currentPreset = localStorage.getItem("inv_gps_preset") || "Today";
+
+    // Optimized Fetch passing date range
+    const logs = await window.DB_Adapter.getGpsAttendance(fromDate, toDate);
+
+    let filtered = logs;
+
+    // Date Range Filter (Client-side fail-safe)
+    if (fromDate || toDate) {
+      filtered = filtered.filter(l => {
+        const lDate = l.date || (l.createdAt ? l.createdAt.split("T")[0] : "");
+        if (fromDate && lDate < fromDate) return false;
+        if (toDate && lDate > toDate) return false;
+        return true;
+      });
+    }
+
+    // Role / Staff Member Filter
+    if (!AuthManager.isAdmin()) {
+      filtered = filtered.filter(l => l.userId === currentUser.id || l.username === currentUser.username);
+    } else if (filterStaff !== "All") {
+      filtered = filtered.filter(l => l.username === filterStaff || l.userId === filterStaff);
+    }
+
+    // 1. Calculate Summary Metrics
+    const totalMinutesWorked = filtered.reduce((sum, l) => sum + (l.durationMinutes || 0), 0);
+    const totalHrs = Math.floor(totalMinutesWorked / 60);
+    const remMins = totalMinutesWorked % 60;
+    const totalSessions = filtered.length;
+
+    // Calculate Unique Active Days in period
+    const uniqueDatesSet = new Set(filtered.map(l => l.date || (l.createdAt ? l.createdAt.split("T")[0] : "")));
+    const activeDaysCount = Math.max(1, uniqueDatesSet.size);
+    const avgHrsPerDay = (totalMinutesWorked / 60 / activeDaysCount).toFixed(1);
+
+    // Date Range Display Text
+    let dateRangeText = currentPreset;
+    if (fromDate && toDate) {
+      if (fromDate === toDate) {
+        dateRangeText = formatDDMMYYYY(fromDate);
+      } else {
+        dateRangeText = `${formatDDMMYYYY(fromDate)} – ${formatDDMMYYYY(toDate)}`;
+      }
+    }
+
+    // Update Top Summary Cards
+    if (document.getElementById("summary-date-range")) document.getElementById("summary-date-range").textContent = dateRangeText;
+    if (document.getElementById("summary-date-sub")) document.getElementById("summary-date-sub").textContent = `Preset: ${currentPreset}`;
+    if (document.getElementById("summary-total-sessions")) document.getElementById("summary-total-sessions").textContent = `${totalSessions} Sessions`;
+    if (document.getElementById("summary-total-hours")) document.getElementById("summary-total-hours").textContent = `${totalHrs}h ${remMins}m`;
+    if (document.getElementById("summary-avg-hours")) document.getElementById("summary-avg-hours").textContent = `${avgHrsPerDay} hrs/day`;
+    if (document.getElementById("logs-count-badge")) document.getElementById("logs-count-badge").textContent = `${totalSessions} Logged Sessions`;
+
+    // 2. Render Admin Per-Staff Summary Table
+    const adminSummaryBox = document.getElementById("admin-staff-hours-summary-box");
+    const summaryTbody = document.getElementById("staff-hours-summary-tbody");
+
+    if (AuthManager.isAdmin() && summaryTbody && adminSummaryBox) {
+      adminSummaryBox.style.display = "block";
+
+      const staffMap = {};
+      filtered.forEach(l => {
+        const sKey = l.username || l.userId || 'Unknown';
+        if (!staffMap[sKey]) {
+          staffMap[sKey] = {
+            name: l.userName || l.username || sKey,
+            username: sKey,
+            completedCount: 0,
+            totalMins: 0,
+            activeShift: false
+          };
+        }
+        if (l.clockOutTime) {
+          staffMap[sKey].completedCount += 1;
+          staffMap[sKey].totalMins += (l.durationMinutes || 0);
+        } else {
+          staffMap[sKey].activeShift = true;
+        }
+      });
+
+      const staffRows = Object.values(staffMap);
+      if (staffRows.length === 0) {
+        summaryTbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:16px;">No staff attendance in selected date range.</td></tr>`;
+      } else {
+        summaryTbody.innerHTML = staffRows.map(s => {
+          const sHrs = Math.floor(s.totalMins / 60);
+          const sMins = s.totalMins % 60;
+          return `
+            <tr>
+              <td>
+                <strong style="color:var(--text-main); font-size:13px;">${s.name}</strong> 
+                <span style="font-size:11px; color:var(--text-muted);">(@${s.username})</span>
+              </td>
+              <td style="text-align:center; font-weight:800;">${s.completedCount} Shifts</td>
+              <td style="text-align:right; font-weight:900; color:#10b981; font-size:13px;">${sHrs}h ${sMins}m</td>
+              <td style="text-align:center;">
+                ${s.activeShift ? `<span class="gps-status-pill gps-pill-active">🟢 Active in Store</span>` : `<span class="gps-status-pill gps-pill-warning">Off Duty</span>`}
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    // 3. Render Detailed Logs List with Friendly Empty State
+    const container = document.getElementById("gps-attendance-list");
+    if (!container) return;
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="padding:40px 20px; text-align:center; background:var(--bg-secondary); border:1.5px dashed var(--border-color); border-radius:var(--radius-lg);">
+          <div style="font-size:42px; margin-bottom:10px;">🔍</div>
+          <div style="font-weight:800; font-size:16px; color:var(--text-main); margin-bottom:4px;">No attendance records found for this period</div>
+          <div style="font-size:12px; color:var(--text-muted); max-width:380px; margin:0 auto 16px;">There are no location-verified clock-in logs matching your selected date range and staff filter.</div>
+          <button class="btn btn-secondary btn-sm" onclick="applyPresetFilter('Today')" style="font-weight:700;"><i class="ri-refresh-line"></i> Reset to Today's Attendance</button>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = filtered.map((log) => {
+      const isRangeOK = log.locationStatus === "IN STORE RANGE";
+      const badgeClass = isRangeOK ? "gps-pill-active" : "gps-pill-warning";
+      const formattedDate = formatDDMMYYYY(log.date || log.createdAt);
+
+      return `
+        <div class="gps-log-row">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div style="width:42px; height:42px; border-radius:50%; background:rgba(79,70,229,0.15); color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:800;">
+              ${(log.userName || log.username || 'U').charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <div style="font-weight:800; font-size:14px; color:var(--text-main);">
+                ${log.userName || log.username} <span style="font-size:11px; color:var(--text-muted);">(@${log.username || 'user'})</span>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+                <i class="ri-calendar-line"></i> Date: <strong>${formattedDate}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
+            <div style="font-size:12px;">
+              <span style="color:var(--text-muted);">Clock-In:</span> <strong style="color:#10b981;">${log.clockInTime || 'N/A'}</strong><br/>
+              <span style="color:var(--text-muted);">Clock-Out:</span> <strong style="color:${log.clockOutTime ? '#ef4444' : '#f59e0b'};">${log.clockOutTime || 'Active Shift'}</strong>
+            </div>
+
+            <div style="font-size:12px; text-align:right;">
+              <span style="color:var(--text-muted);">Session Duration:</span><br/>
+              <strong style="color:var(--primary); font-size:13px;">${log.durationText || (log.clockOutTime ? 'Completed' : '⚡ In Progress')}</strong>
+            </div>
+
+            <div>
+              <span class="gps-status-pill ${badgeClass}">${log.locationStatus || 'GPS Logged'} (${log.distanceMeters || 0}m)</span>
+            </div>
+
+            ${log.mapsLink ? `
+              <a href="${log.mapsLink}" target="_blank" class="btn btn-secondary btn-sm" style="font-size:11px; padding:4px 10px;">
+                <i class="ri-map-pin-2-line" style="color:#ef4444;"></i> Google Map
+              </a>
+            ` : ''}
+
+            ${AuthManager.isAdmin() ? `
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button class="btn btn-secondary btn-sm" onclick="openEditGpsModal('${log.id}')" style="font-size:11px; padding:4px 8px; border-color:var(--primary); color:var(--primary);" title="Edit Clock-In / Clock-Out Times">
+                  <i class="ri-edit-line"></i> Edit
+                </button>
+                <button class="btn btn-secondary btn-sm" onclick="deleteGpsLogRecord('${log.id}')" style="font-size:11px; padding:4px 8px; color:#ef4444;" title="Delete Record">
+                  <i class="ri-delete-bin-line"></i>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }).join("");
+  };
+
+  // Helper: Calculate duration between Clock-In and Clock-Out times
+  function calculateDurationFromTimes(clockInStr, clockOutStr) {
+    if (!clockInStr || !clockOutStr) return { durationMinutes: 0, durationText: "In Progress" };
+
+    const parseTime = (tStr) => {
+      tStr = String(tStr).trim().toUpperCase();
+      let hours = 0, minutes = 0;
+      const isPM = tStr.includes("PM");
+      const isAM = tStr.includes("AM");
+      const clean = tStr.replace(/[^\d:]/g, "");
+      const parts = clean.split(":");
+      if (parts.length >= 2) {
+        hours = parseInt(parts[0], 10) || 0;
+        minutes = parseInt(parts[1], 10) || 0;
+        if (isPM && hours < 12) hours += 12;
+        if (isAM && hours === 12) hours = 0;
+      }
+      return hours * 60 + minutes;
+    };
+
+    const startMins = parseTime(clockInStr);
+    let endMins = parseTime(clockOutStr);
+    if (endMins < startMins) {
+      endMins += 24 * 60;
+    }
+
+    const diffMins = Math.max(0, endMins - startMins);
+    const hrs = Math.floor(diffMins / 60);
+    const mins = diffMins % 60;
+    const durationText = hrs > 0 ? `${hrs}h ${mins}m` : `${mins} mins`;
+
+    return { durationMinutes: diffMins, durationText };
+  }
+
+  // Admin Modal: Open Edit GPS Attendance
+  window.openEditGpsModal = async (id) => {
+    if (!AuthManager.isAdmin()) {
+      alert("Unauthorized: Admin privileges required to edit attendance times.");
+      return;
+    }
+    const records = await window.DB_Adapter.getGpsAttendance();
+    const target = records.find(r => r.id === id);
+    if (!target) return;
+
+    document.getElementById("edit-gps-id").value = target.id;
+    document.getElementById("edit-gps-staff-name").value = `${target.userName || target.username} (@${target.username})`;
+    document.getElementById("edit-gps-date").value = target.date || target.createdAt.split("T")[0];
+    document.getElementById("edit-gps-clock-in").value = target.clockInTime || "";
+    document.getElementById("edit-gps-clock-out").value = target.clockOutTime || "";
+    document.getElementById("edit-gps-status").value = target.locationStatus || "MANUALLY ADJUSTED BY ADMIN";
+    document.getElementById("edit-gps-notes").value = target.adminNotes || target.notes || "";
+
+    App.openModal("edit-gps-modal");
+  };
+
+  // Submit Handler: Save Updated GPS Attendance Times
+  document.getElementById("edit-gps-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = document.getElementById("edit-gps-id").value;
+    const records = await window.DB_Adapter.getGpsAttendance();
+    const target = records.find(r => r.id === id);
+    if (!target) return;
+
+    const clockInTime = document.getElementById("edit-gps-clock-in").value.trim();
+    const clockOutTime = document.getElementById("edit-gps-clock-out").value.trim();
+    const date = document.getElementById("edit-gps-date").value;
+    const locationStatus = document.getElementById("edit-gps-status").value;
+    const adminNotes = document.getElementById("edit-gps-notes").value.trim();
+
+    const { durationMinutes, durationText } = calculateDurationFromTimes(clockInTime, clockOutTime);
+
+    target.clockInTime = clockInTime;
+    target.clockOutTime = clockOutTime || null;
+    target.date = date;
+    target.locationStatus = locationStatus;
+    target.adminNotes = adminNotes;
+    target.durationMinutes = durationMinutes;
+    target.durationText = clockOutTime ? durationText : "⚡ In Progress";
+
+    await window.DB_Adapter.updateGpsLog(target);
+
+    // Also update main staff_attendance daily record
+    const mainAtt = {
+      staffId: target.userId || target.username,
+      staffName: target.userName || target.username,
+      username: target.username,
+      date: date,
+      status: "Present",
+      notes: `GPS Clocked In: ${clockInTime}, Clock-Out: ${clockOutTime || 'Active'} (${locationStatus})`
+    };
+    await window.DB_Adapter.saveAttendanceRecord(mainAtt);
+
+    // Audit Activity Log
+    await window.DB_Adapter.addLog({
+      user: currentUser?.name || "Admin",
+      username: currentUser?.username || "admin",
+      role: "Admin",
+      action: "Attendance Changes",
+      details: `Admin edited GPS Attendance for ${target.userName || target.username}: Clock-In ${clockInTime}, Clock-Out ${clockOutTime || 'Active'} (Duration: ${target.durationText})`
+    });
+
+    App.closeModal("edit-gps-modal");
+    App.showToast(`Updated GPS Attendance times for ${target.userName || target.username}!`);
+    await renderLogs();
+  });
+
+  // Admin Action: Delete GPS Attendance Log Record
+  window.deleteGpsLogRecord = async (id) => {
+    if (!AuthManager.isAdmin()) {
+      alert("Unauthorized: Admin privileges required to delete attendance records.");
+      return;
+    }
+    if (await App.confirm("Are you sure you want to delete this GPS attendance record?")) {
+      await window.DB_Adapter.deleteGpsLog(id);
+      App.showToast("GPS attendance record deleted!");
+      await renderLogs();
+    }
+  };
+
+  App.renderLoadingState("gps-attendance-list", "Loading GPS Attendance Logs...");
+  await restorePreservedFilters();
+
+  // Realtime Database Auto-Refresh Listener
+  if (window.DB_Adapter?.subscribe) {
+    window.DB_Adapter.subscribe('gps_attendance', async () => {
+      await renderLogs();
+    });
+  }
+
+  // Window Focus / Visibility Auto-Refresh
+  window.addEventListener("focus", () => renderLogs());
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) renderLogs();
+  });
+});
+</script>
+</body>
+</html>

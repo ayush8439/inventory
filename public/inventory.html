@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventory | Mobile Hub, Modinagar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+  <script src="inventory.js"></script>
+  <script src="search.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">📱</div>
+      <div class="logo-text" style="font-size:16px;">Mobile <span>Hub</span>, Modinagar</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+      <a href="inventory.html" class="nav-item active"><i class="ri-smartphone-line"></i> Inventory</a>
+      <a href="add-device.html" class="nav-item"><i class="ri-add-circle-line"></i> Add Device & Sales</a>
+      <a href="customers.html" class="nav-item"><i class="ri-user-shared-line"></i> Customer Management</a>
+      <a href="invoice.html" class="nav-item"><i class="ri-file-paper-2-line"></i> Tax Invoice Generator</a>
+      <a href="gps-attendance.html" class="nav-item"><i class="ri-map-pin-user-line"></i> GPS Attendance</a>
+      <a href="staff-attendance.html" class="nav-item"><i class="ri-calendar-check-line"></i> My Attendance</a>
+      <a href="staff-payroll.html" class="nav-item admin-only"><i class="ri-user-star-line"></i> Attendance & Payroll</a>
+      <a href="finance.html" class="nav-item"><i class="ri-bank-card-line"></i> Finance & EMI</a>
+      <a href="activity.html" class="nav-item admin-only"><i class="ri-history-line"></i> Activity Logs</a>
+      <a href="settings.html" class="nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="avatar"><i class="ri-user-3-line"></i></div>
+        <div class="user-info">
+          <div class="user-name">Loading...</div>
+          <div class="user-role">STAFF</div>
+        </div>
+        <button onclick="AuthManager.logout()" class="icon-btn" title="Logout" style="width:32px; height:32px;"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Sticky Header -->
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menu-toggle-btn"><i class="ri-menu-line"></i></button>
+        <h1 class="page-title">Inventory Management</h1>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-secondary btn-sm" id="export-csv-btn"><i class="ri-file-download-line"></i> CSV</button>
+        <button class="btn btn-secondary btn-sm" onclick="window.print()"><i class="ri-printer-line"></i> Print</button>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content">
+
+      <!-- Filter Bar -->
+      <div class="glass-card filter-bar">
+        <div class="search-box">
+          <i class="ri-search-line"></i>
+          <input type="text" id="inventory-search-input" class="search-input" placeholder="Search by Brand, Model, Variant, Color, IMEI..." />
+        </div>
+
+        <div class="filter-chips">
+          <select id="filter-brand" class="chip-select"></select>
+          <select id="filter-color" class="chip-select"></select>
+          <select id="filter-status" class="chip-select"></select>
+          
+          <select id="filter-sort" class="chip-select">
+            <option value="newest">Sort: Newest First</option>
+            <option value="oldest">Sort: Oldest First</option>
+            <option value="brand_asc">Sort: Brand A-Z</option>
+          </select>
+
+          <button id="reset-filters-btn" class="chip-btn" style="color:#ef4444;"><i class="ri-refresh-line"></i> Reset</button>
+        </div>
+      </div>
+
+      <!-- Desktop Data Table View -->
+      <div class="table-container custom-table-desktop">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Brand & Model</th>
+              <th>Variant Selection</th>
+              <th>Color Selection</th>
+              <th>IMEI Code(s)</th>
+              <th>Stock Quantity</th>
+              <th>Status</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-table-body">
+            <!-- Dynamically Rendered -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Cards View -->
+      <div id="inventory-mobile-list" class="mobile-card-list">
+        <!-- Dynamically Rendered -->
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination">
+        <div style="font-size:13px; color:var(--text-muted);" id="pagination-info">Showing 0-0 of 0 items</div>
+        <div class="page-numbers" id="pagination-controls">
+          <!-- Dynamically Rendered -->
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bottom-nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+    <a href="inventory.html" class="bottom-nav-item active"><i class="ri-smartphone-line"></i> Inventory</a>
+    <a href="add-device.html" class="bottom-nav-item"><i class="ri-add-circle-line"></i> Add</a>
+    <a href="staff-attendance.html" class="bottom-nav-item"><i class="ri-calendar-check-line"></i> Attendance</a>
+    <a href="finance.html" class="bottom-nav-item admin-only"><i class="ri-bank-card-line"></i> Finance</a>
+    <a href="activity.html" class="bottom-nav-item admin-only"><i class="ri-history-line"></i> Activity</a>
+    <a href="settings.html" class="bottom-nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+  </nav>
+
+  <!-- Floating Action Button for Staff & Admin -->
+  <a href="add-device.html" class="fab" title="Add New Device"><i class="ri-add-line"></i></a>
+
+</div>
+
+<!-- MODAL 1: STOCK ADJUSTMENT -->
+<div class="modal-overlay" id="stock-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Update Stock & Status</h3>
+      <button class="icon-btn modal-close-btn"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="stock-update-form">
+        <input type="hidden" id="stock-item-id" />
+        <div style="margin-bottom:16px;">
+          <strong id="stock-device-title" style="font-size:16px;">iPhone 15 Pro</strong>
+          <div id="stock-device-sub" style="font-size:13px; color:var(--text-muted);">256GB • Natural Titanium</div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label">Stock Quantity</label>
+          <input type="number" id="stock-quantity-input" class="form-control" min="0" required />
+        </div>
+
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label">Status</label>
+          <select id="stock-status-select" class="form-control">
+            <option value="Available">Available</option>
+            <option value="Sold">Sold</option>
+            <option value="Reserved">Reserved</option>
+            <option value="Damaged">Damaged</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Reason / Remarks for Log</label>
+          <input type="text" id="stock-reason-input" class="form-control" placeholder="e.g. Sold to customer, Stock count audit..." />
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-close-btn">Cancel</button>
+      <button class="btn btn-primary" id="save-stock-btn"><i class="ri-check-line"></i> Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 2: QR CODE GENERATOR -->
+<div class="modal-overlay" id="qr-modal">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-header">
+      <h3 class="modal-title">Inventory Barcode / QR</h3>
+      <button class="icon-btn modal-close-btn"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body text-center" style="text-align:center;">
+      <div id="qr-device-name" style="font-weight:700; font-size:16px;">Device Name</div>
+      <div id="qr-device-imei" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">IMEI: N/A</div>
+      <div class="qr-container">
+        <canvas id="qr-canvas"></canvas>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-close-btn">Close</button>
+      <button class="btn btn-primary" onclick="window.print()"><i class="ri-printer-line"></i> Print Code</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    AuthManager.requireAuth();
+    App.highlightNav("inventory.html");
+
+    if (window.initFirebaseSystem) {
+      await window.initFirebaseSystem();
+    }
+
+    App.renderLoadingState("inventory-table-body", "Loading Live Inventory...");
+    App.renderLoadingState("inventory-mobile-list", "Loading Live Inventory...");
+
+    let allItems = await InventoryEngine.loadItems();
+    SearchEngine.populateFilterOptions(allItems);
+
+    const refreshData = async () => {
+      allItems = await InventoryEngine.loadItems();
+      SearchEngine.populateFilterOptions(allItems);
+      render();
+    };
+
+    // Realtime Database Auto-Refresh Listener
+    if (window.DB_Adapter?.subscribe) {
+      window.DB_Adapter.subscribe('inventory', refreshData);
+    }
+
+    // Window Focus / Visibility Auto-Refresh
+    window.addEventListener("focus", refreshData);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshData();
+    });
+
+    const render = () => {
+      const filteredModelGroups = SearchEngine.filterItems(allItems);
+      const { items, totalItems, totalPages, currentPage } = SearchEngine.getPaginatedItems(filteredModelGroups);
+
+      const tableBody = document.getElementById("inventory-table-body");
+      const mobileList = document.getElementById("inventory-mobile-list");
+      const paginationInfo = document.getElementById("pagination-info");
+      const paginationControls = document.getElementById("pagination-controls");
+      const isAdmin = AuthManager.isAdmin();
+
+      const start = totalItems === 0 ? 0 : (currentPage - 1) * SearchEngine.itemsPerPage + 1;
+      const end = Math.min(currentPage * SearchEngine.itemsPerPage, totalItems);
+      paginationInfo.textContent = `Showing ${start}-${end} of ${totalItems} consolidated device models`;
+
+      paginationControls.innerHTML = "";
+      for (let i = 1; i <= totalPages; i++) {
+        const btn = document.createElement("button");
+        btn.className = `page-num ${i === currentPage ? 'active' : ''}`;
+        btn.textContent = i;
+        btn.onclick = () => { SearchEngine.currentPage = i; render(); };
+        paginationControls.appendChild(btn);
+      }
+
+      if (items.length === 0) {
+        tableBody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="ri-search-eye-line empty-icon"></i><p>No matching devices found.</p></div></td></tr>`;
+        mobileList.innerHTML = `<div class="empty-state"><i class="ri-search-eye-line empty-icon"></i><p>No matching devices found.</p></div>`;
+        return;
+      }
+
+      tableBody.innerHTML = items.map((modelGroup, idx) => {
+        const firstOpt = modelGroup.options[0];
+
+        return `
+          <tr id="row-model-${idx}">
+            <td>
+              <div style="font-weight:700; font-size:15px; color:var(--text-main);">${modelGroup.brand} ${modelGroup.model}</div>
+            </td>
+            <td>
+              <select class="chip-select" id="row-var-sel-${idx}" onchange="updateRowSelections(${idx})" style="max-width:160px; font-weight:600;">
+                <option value="all">All Variants</option>
+                ${modelGroup.variantsList.map(v => `<option value="${v}">${v}</option>`).join("")}
+              </select>
+            </td>
+            <td>
+              <select class="chip-select" id="row-col-sel-${idx}" onchange="updateRowSelections(${idx})" style="max-width:160px; font-weight:600;">
+                <option value="all">All Colors</option>
+                ${modelGroup.colorsList.map(c => `<option value="${c}">${c}</option>`).join("")}
+              </select>
+            </td>
+            <td id="row-imei-${idx}" style="font-family:monospace; font-size:12px;">${firstOpt.imei || 'N/A'}</td>
+            <td id="row-stock-${idx}">
+              <span style="font-weight:800; font-size:16px; color:var(--primary);">${modelGroup.totalStockQuantity}</span> Units
+            </td>
+            <td id="row-status-${idx}">
+              <span class="badge badge-${(modelGroup.status || 'available').toLowerCase()}">${modelGroup.status}</span>
+            </td>
+            <td style="text-align:right;">
+              <div class="table-actions" id="row-actions-${idx}" style="justify-content:flex-end;">
+                <button class="action-btn" onclick="openQRModal('${firstOpt.id}')" title="Generate QR Code"><i class="ri-qr-code-line"></i></button>
+                <button class="action-btn" onclick="App.copyItemDetails(${JSON.stringify(firstOpt).replace(/"/g, '&quot;')})" title="Copy Details"><i class="ri-file-copy-line"></i></button>
+                <button class="action-btn" onclick="openStockModal('${firstOpt.id}')" title="Adjust Stock"><i class="ri-stack-line"></i></button>
+                <a href="add-device.html?edit=${firstOpt.id}" class="action-btn" title="Edit Item"><i class="ri-pencil-line"></i></a>
+                ${isAdmin ? `
+                  <button class="action-btn danger" onclick="deleteDeviceItem('${firstOpt.id}')" title="Delete"><i class="ri-delete-bin-line"></i></button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      mobileList.innerHTML = items.map((modelGroup, idx) => {
+        const firstOpt = modelGroup.options[0];
+
+        return `
+          <div class="inventory-card" id="card-model-${idx}">
+            <div class="card-top">
+              <div>
+                <div class="card-title">${modelGroup.brand} ${modelGroup.model}</div>
+              </div>
+              <span class="badge badge-${(modelGroup.status || 'available').toLowerCase()}" id="card-status-${idx}">${modelGroup.status}</span>
+            </div>
+            
+            <div style="display:flex; flex-direction:column; gap:6px; margin:6px 0;">
+              <div>
+                <label style="font-size:11px; font-weight:600; color:var(--text-muted);">Variant:</label>
+                <select class="chip-select" style="width:100%; margin-top:2px;" id="card-var-sel-${idx}" onchange="updateCardSelections(${idx})">
+                  <option value="all">All Variants</option>
+                  ${modelGroup.variantsList.map(v => `<option value="${v}">${v}</option>`).join("")}
+                </select>
+              </div>
+
+              <div>
+                <label style="font-size:11px; font-weight:600; color:var(--text-muted);">Color:</label>
+                <select class="chip-select" style="width:100%; margin-top:2px;" id="card-col-sel-${idx}" onchange="updateCardSelections(${idx})">
+                  <option value="all">All Colors</option>
+                  ${modelGroup.colorsList.map(c => `<option value="${c}">${c}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <div>
+                <div style="font-size:13px; color:var(--text-main);" id="card-stock-${idx}">Stock: <strong style="color:var(--primary); font-size:16px;">${modelGroup.totalStockQuantity} Units</strong></div>
+              </div>
+              <div class="table-actions" id="card-actions-${idx}">
+                <button class="action-btn" onclick="openQRModal('${firstOpt.id}')"><i class="ri-qr-code-line"></i></button>
+                <button class="action-btn" onclick="App.copyItemDetails(${JSON.stringify(firstOpt).replace(/"/g, '&quot;')})"><i class="ri-file-copy-line"></i></button>
+                <button class="action-btn" onclick="openStockModal('${firstOpt.id}')"><i class="ri-stack-line"></i></button>
+                <a href="add-device.html?edit=${firstOpt.id}" class="action-btn"><i class="ri-pencil-line"></i></a>
+                ${isAdmin ? `
+                  <button class="action-btn danger" onclick="deleteDeviceItem('${firstOpt.id}')"><i class="ri-delete-bin-line"></i></button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      window.updateRowSelections = (rowIdx) => {
+        const modelGroup = items[rowIdx];
+        if (!modelGroup) return;
+
+        const selVar = document.getElementById(`row-var-sel-${rowIdx}`).value;
+        const selCol = document.getElementById(`row-col-sel-${rowIdx}`).value;
+
+        const imeiTd = document.getElementById(`row-imei-${rowIdx}`);
+        const stockTd = document.getElementById(`row-stock-${rowIdx}`);
+        const statusTd = document.getElementById(`row-status-${rowIdx}`);
+        const actionsTd = document.getElementById(`row-actions-${rowIdx}`);
+
+        let matchingOptions = modelGroup.options;
+        if (selVar !== "all") {
+          matchingOptions = matchingOptions.filter(o => o.variant === selVar);
+        }
+        if (selCol !== "all") {
+          matchingOptions = matchingOptions.filter(o => o.color === selCol);
+        }
+
+        const totalStock = matchingOptions.reduce((sum, o) => sum + o.stockQuantity, 0);
+        const firstMatch = matchingOptions[0] || modelGroup.options[0];
+
+        imeiTd.textContent = matchingOptions.map(o => o.imei).filter(Boolean).join(", ") || "N/A";
+        stockTd.innerHTML = `<span style="font-weight:800; font-size:16px; color:var(--primary);">${totalStock}</span> Units`;
+        statusTd.innerHTML = `<span class="badge badge-${(firstMatch.status || 'available').toLowerCase()}">${firstMatch.status}</span>`;
+
+        actionsTd.innerHTML = `
+          <button class="action-btn" onclick="openQRModal('${firstMatch.id}')" title="Generate QR Code"><i class="ri-qr-code-line"></i></button>
+          <button class="action-btn" onclick="App.copyItemDetails(${JSON.stringify(firstMatch).replace(/"/g, '&quot;')})" title="Copy Details"><i class="ri-file-copy-line"></i></button>
+          <button class="action-btn" onclick="openStockModal('${firstMatch.id}')" title="Adjust Stock"><i class="ri-stack-line"></i></button>
+          <a href="add-device.html?edit=${firstMatch.id}" class="action-btn" title="Edit Item"><i class="ri-pencil-line"></i></a>
+          ${isAdmin ? `<button class="action-btn danger" onclick="deleteDeviceItem('${firstMatch.id}')" title="Delete"><i class="ri-delete-bin-line"></i></button>` : ''}
+        `;
+      };
+
+      window.updateCardSelections = (cardIdx) => {
+        const modelGroup = items[cardIdx];
+        if (!modelGroup) return;
+
+        const selVar = document.getElementById(`card-var-sel-${cardIdx}`).value;
+        const selCol = document.getElementById(`card-col-sel-${cardIdx}`).value;
+
+        const stockDiv = document.getElementById(`card-stock-${cardIdx}`);
+        const statusSpan = document.getElementById(`card-status-${cardIdx}`);
+        const actionsDiv = document.getElementById(`card-actions-${cardIdx}`);
+
+        let matchingOptions = modelGroup.options;
+        if (selVar !== "all") {
+          matchingOptions = matchingOptions.filter(o => o.variant === selVar);
+        }
+        if (selCol !== "all") {
+          matchingOptions = matchingOptions.filter(o => o.color === selCol);
+        }
+
+        const totalStock = matchingOptions.reduce((sum, o) => sum + o.stockQuantity, 0);
+        const firstMatch = matchingOptions[0] || modelGroup.options[0];
+
+        stockDiv.innerHTML = `Stock: <strong style="color:var(--primary); font-size:16px;">${totalStock} Units</strong>`;
+        statusSpan.className = `badge badge-${(firstMatch.status || 'available').toLowerCase()}`;
+        statusSpan.textContent = firstMatch.status;
+
+        actionsDiv.innerHTML = `
+          <button class="action-btn" onclick="openQRModal('${firstMatch.id}')"><i class="ri-qr-code-line"></i></button>
+          <button class="action-btn" onclick="App.copyItemDetails(${JSON.stringify(firstMatch).replace(/"/g, '&quot;')})"><i class="ri-file-copy-line"></i></button>
+          <button class="action-btn" onclick="openStockModal('${firstMatch.id}')"><i class="ri-stack-line"></i></button>
+          <a href="add-device.html?edit=${firstMatch.id}" class="action-btn"><i class="ri-pencil-line"></i></a>
+          ${isAdmin ? `<button class="action-btn danger" onclick="deleteDeviceItem('${firstMatch.id}')"><i class="ri-delete-bin-line"></i></button>` : ''}
+        `;
+      };
+    };
+
+    document.getElementById("inventory-search-input").addEventListener("input", (e) => {
+      SearchEngine.activeSearchQuery = e.target.value;
+      SearchEngine.currentPage = 1;
+      render();
+    });
+
+    const bindFilterSelect = (id, filterKey) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("change", (e) => {
+          SearchEngine.activeFilters[filterKey] = e.target.value;
+          SearchEngine.currentPage = 1;
+          render();
+        });
+      }
+    };
+
+    bindFilterSelect("filter-brand", "brand");
+    bindFilterSelect("filter-color", "color");
+    bindFilterSelect("filter-status", "status");
+
+    document.getElementById("filter-sort").addEventListener("change", (e) => {
+      SearchEngine.sortBy = e.target.value;
+      render();
+    });
+
+    document.getElementById("reset-filters-btn").addEventListener("click", () => {
+      document.getElementById("inventory-search-input").value = "";
+      SearchEngine.activeSearchQuery = "";
+      SearchEngine.activeFilters = { brand: "", color: "", status: "", stockAvailability: "" };
+      SearchEngine.populateFilterOptions(allItems);
+      SearchEngine.currentPage = 1;
+      render();
+    });
+
+    document.getElementById("export-csv-btn").addEventListener("click", () => {
+      const filtered = SearchEngine.filterItems(allItems);
+      SearchEngine.exportCSV(filtered);
+    });
+
+    window.openStockModal = (id) => {
+      const item = allItems.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById("stock-item-id").value = item.id;
+      document.getElementById("stock-device-title").textContent = `${item.brand} ${item.model}`;
+      document.getElementById("stock-device-sub").textContent = `${item.variant} • ${item.color}`;
+      document.getElementById("stock-quantity-input").value = item.stockQuantity;
+      document.getElementById("stock-status-select").value = item.status || "Available";
+      App.openModal("stock-modal");
+    };
+
+    document.getElementById("save-stock-btn").addEventListener("click", async () => {
+      const id = document.getElementById("stock-item-id").value;
+      const qty = document.getElementById("stock-quantity-input").value;
+      const status = document.getElementById("stock-status-select").value;
+      const reason = document.getElementById("stock-reason-input").value;
+
+      try {
+        await InventoryEngine.updateStock(id, qty, status, reason);
+        App.closeModal("stock-modal");
+        App.showToast("Stock quantity and status updated!");
+        location.reload();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    window.openQRModal = (id) => {
+      const item = allItems.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById("qr-device-name").textContent = `${item.brand} ${item.model} (${item.variant})`;
+      document.getElementById("qr-device-imei").textContent = `IMEI: ${item.imei || 'N/A'}`;
+      const canvas = document.getElementById("qr-canvas");
+      InventoryEngine.generateQRCanvas(`INV:${item.id}|${item.brand}|${item.model}|${item.imei || ''}`, canvas);
+      App.openModal("qr-modal");
+    };
+
+    window.deleteDeviceItem = async (id) => {
+      if (await App.confirm("Are you sure you want to delete this inventory item?")) {
+        try {
+          await InventoryEngine.deleteDevice(id);
+          App.showToast("Device deleted from inventory.");
+          location.reload();
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+    };
+
+    render();
+  });
+</script>
+</body>
+</html>

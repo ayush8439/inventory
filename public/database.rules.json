@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "inventory": {
+      ".read": true,
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'Admin' || auth.token.admin === true)",
+      "$item_id": {
+        ".validate": "newData.hasChildren(['brand', 'model', 'variant', 'stockQuantity', 'status'])"
+      }
+    },
+    "activity_logs": {
+      ".read": true,
+      ".write": "auth != null",
+      "$log_id": {
+        ".validate": "newData.hasChildren(['user', 'action', 'timestamp'])"
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'Admin')"
+      }
+    }
+  }
+}

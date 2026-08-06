@@ -1,0 +1,49 @@
+{
+  "inventory": {
+    "inv_1700000000000": {
+      "id": "inv_1700000000000",
+      "brand": "Apple",
+      "model": "iPhone 15 Pro Max",
+      "variant": "256GB Titanium",
+      "ram": "8GB",
+      "storage": "256GB",
+      "color": "Natural Titanium",
+      "imei": "354982109876543",
+      "serialNumber": "DX3GL980PL",
+      "purchaseDate": "2024-01-15",
+      "supplier": "iStore Official Wholesalers",
+      "purchasePrice": 1050,
+      "sellingPrice": 1199,
+      "stockQuantity": 12,
+      "status": "Available",
+      "remarks": "Brand new sealed box",
+      "createdDate": "2024-01-15T10:30:00.000Z",
+      "updatedDate": "2024-01-15T10:30:00.000Z"
+    }
+  },
+  "activity_logs": {
+    "log_1700000000000": {
+      "id": "log_1700000000000",
+      "user": "Store Admin",
+      "userEmail": "admin@mobileinventory.com",
+      "role": "Admin",
+      "action": "Added Inventory",
+      "details": "Added Apple iPhone 15 Pro Max (256GB Titanium)",
+      "timestamp": "2024-01-15T10:30:00.000Z"
+    }
+  },
+  "users": {
+    "uid_admin_01": {
+      "email": "admin@mobileinventory.com",
+      "name": "Store Admin",
+      "role": "Admin",
+      "createdAt": "2024-01-01T00:00:00.000Z"
+    },
+    "uid_viewer_01": {
+      "email": "viewer@mobileinventory.com",
+      "name": "Staff Viewer",
+      "role": "Viewer",
+      "createdAt": "2024-01-01T00:00:00.000Z"
+    }
+  }
+}

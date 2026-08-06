@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finance & EMI Manager | Mobile Hub, Modinagar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+  <script src="inventory.js"></script>
+  <script src="app.js"></script>
+  <style>
+    /* Finance page specific styles */
+    .fin-card { padding:18px; border-radius:var(--radius-lg); background:var(--bg-secondary); border:1px solid var(--border-color); transition: transform 0.2s ease, box-shadow 0.2s ease; cursor:pointer; }
+    .fin-card:hover { transform:translateY(-3px); box-shadow:0 8px 28px rgba(0,0,0,0.1); }
+    .fin-card-header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px; }
+    .fin-progress-bar { width:100%; height:8px; border-radius:4px; background:var(--border-color); overflow:hidden; margin-top:8px; }
+    .fin-progress-fill { height:100%; border-radius:4px; transition: width 0.5s ease; }
+    .fin-installment-row { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:var(--radius-md); background:var(--card-bg); border:1px solid var(--border-color); margin-bottom:6px; flex-wrap:wrap; }
+    .fin-installment-row:hover { border-color:var(--primary); }
+    .fin-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:20px; font-size:10px; font-weight:700; letter-spacing:0.3px; }
+    .fin-badge-active { background:rgba(59,130,246,0.15); color:#3b82f6; }
+    .fin-badge-completed { background:rgba(16,185,129,0.15); color:#10b981; }
+    .fin-badge-overdue { background:rgba(239,68,68,0.15); color:#ef4444; }
+    .fin-badge-pending { background:rgba(245,158,11,0.15); color:#f59e0b; }
+    .fin-badge-paid { background:rgba(16,185,129,0.15); color:#10b981; }
+    .fin-badge-late { background:rgba(239,68,68,0.15); color:#ef4444; }
+    .fin-detail-row { display:flex; gap:8px; align-items:baseline; font-size:13px; margin-bottom:5px; }
+    .fin-detail-label { color:var(--text-muted); min-width:130px; font-weight:600; font-size:12px; }
+    .fin-detail-value { font-weight:700; color:var(--text-main); }
+
+    /* Executive Print Styles for Customer Finance Agreement - Auto-Adjust A4 Fit */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 6mm 8mm;
+      }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        color: #000 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .app-container, .main-wrapper, .content {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      .sidebar, .header, .bottom-nav, .no-print, .tab-switcher-row, #section-add, #section-records, #connection-status-badge, .menu-toggle {
+        display: none !important;
+      }
+      #section-print {
+        display: block !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #fff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+      }
+      .print-form-wrapper {
+        border: 2px solid #000 !important;
+        padding: 16px 18px !important;
+        margin: 0 auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        box-sizing: border-box !important;
+        page-break-inside: avoid !important;
+      }
+      .print-form-wrapper table {
+        font-size: 11px !important;
+      }
+      .print-form-wrapper td, .print-form-wrapper th {
+        padding: 4px 8px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">📱</div>
+      <div class="logo-text" style="font-size:16px;">Mobile <span>Hub</span>, Modinagar</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+      <a href="inventory.html" class="nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+      <a href="add-device.html" class="nav-item"><i class="ri-add-circle-line"></i> Add Device & Sales</a>
+      <a href="customers.html" class="nav-item"><i class="ri-user-shared-line"></i> Customer Management</a>
+      <a href="invoice.html" class="nav-item"><i class="ri-file-paper-2-line"></i> Tax Invoice Generator</a>
+      <a href="gps-attendance.html" class="nav-item"><i class="ri-map-pin-user-line"></i> GPS Attendance</a>
+      <a href="staff-attendance.html" class="nav-item"><i class="ri-calendar-check-line"></i> My Attendance</a>
+      <a href="staff-payroll.html" class="nav-item admin-only"><i class="ri-user-star-line"></i> Attendance & Payroll</a>
+      <a href="finance.html" class="nav-item active"><i class="ri-bank-card-line"></i> Finance & EMI</a>
+      <a href="activity.html" class="nav-item admin-only"><i class="ri-history-line"></i> Activity Logs</a>
+      <a href="settings.html" class="nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="avatar"><i class="ri-user-3-line"></i></div>
+        <div class="user-info">
+          <div class="user-name">Loading...</div>
+          <div class="user-role">ADMIN</div>
+        </div>
+        <button onclick="AuthManager.logout()" class="icon-btn" title="Logout" style="width:32px; height:32px;"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Sticky Header -->
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menu-toggle-btn"><i class="ri-menu-line"></i></button>
+        <h1 class="page-title">Finance & EMI Manager</h1>
+      </div>
+      <div class="header-actions">
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content">
+
+      <!-- Tab Switcher -->
+      <div class="tab-switcher-row" style="display:flex; flex-wrap:wrap; gap:10px; max-width:1100px; margin:0 auto 20px;">
+        <button class="btn btn-primary" id="tab-btn-add" style="flex:1; min-width:180px;">
+          <i class="ri-add-circle-line"></i> New Finance Entry
+        </button>
+        <button class="btn btn-secondary" id="tab-btn-records" style="flex:1; min-width:180px;">
+          <i class="ri-file-list-3-line"></i> Finance Records
+        </button>
+        <button class="btn btn-secondary" id="tab-btn-print" style="flex:1; min-width:180px;">
+          <i class="ri-printer-line"></i> Print Form
+        </button>
+      </div>
+
+      <!-- ============================================ -->
+      <!-- SECTION 1: ADD NEW FINANCE RECORD -->
+      <!-- ============================================ -->
+      <div class="glass-card" id="section-add" style="max-width:1100px; margin:0 auto;">
+        <div class="section-header" style="margin-bottom:24px; border-bottom:1px solid var(--border-color); padding-bottom:16px;">
+          <div>
+            <div class="section-title" style="font-size:20px; font-weight:800; display:flex; align-items:center; gap:10px;">
+              <span style="width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg, var(--primary) 0%, #6366f1 100%); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:20px; box-shadow:0 4px 12px rgba(79,70,229,0.3);">
+                <i class="ri-bank-card-line"></i>
+              </span>
+              <span>New Customer Finance / EMI Agreement</span>
+            </div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">Fill in customer, contact, device, and installment details below to create an agreement.</p>
+          </div>
+        </div>
+
+        <form id="finance-form">
+          <input type="hidden" id="fin-editing-id" />
+
+          <!-- Customer & Loan Details Section -->
+          <div style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:20px; margin-bottom:24px;">
+            <div style="font-family:var(--font-heading); font-weight:800; font-size:15px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px dashed var(--border-color); padding-bottom:10px;">
+              <div style="display:flex; align-items:center; gap:8px; color:var(--primary);">
+                <i class="ri-user-3-line" style="font-size:18px;"></i>
+                <span>1. Loan & Customer Primary Information</span>
+              </div>
+              <span style="font-size:11px; font-weight:600; color:var(--text-muted);"><i class="ri-asterisk"></i> Required fields marked with *</span>
+            </div>
+            
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Loan Number / Agreement ID <span class="required">*</span></label>
+                <input type="text" id="fin-loan-no" class="form-control" placeholder="e.g. MH-LN-1001" required style="font-weight:700; color:var(--primary);" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Date Purchased / Finance Date <span class="required">*</span></label>
+                <input type="date" id="fin-purchase-date" class="form-control" required style="font-weight:600;" />
+              </div>
+              <div class="form-group full-width">
+                <label class="form-label">Customer Full Name <span class="required">*</span></label>
+                <input type="text" id="fin-name" class="form-control" placeholder="Full legal name of customer" required style="font-weight:700;" />
+              </div>
+              <div class="form-group full-width">
+                <label class="form-label">Complete Address <span class="required">*</span></label>
+                <input type="text" id="fin-address" class="form-control" placeholder="House no, street, locality" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Landmark</label>
+                <input type="text" id="fin-landmark" class="form-control" placeholder="Nearby landmark / shop" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Pincode</label>
+                <input type="text" id="fin-pincode" class="form-control" placeholder="e.g. 201204" maxlength="6" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Mobile Number <span class="required">*</span></label>
+                <input type="tel" id="fin-mobile" class="form-control" placeholder="10-digit primary mobile" required maxlength="10" style="font-weight:700;" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Aadhar Number</label>
+                <input type="text" id="fin-aadhar" class="form-control" placeholder="12-digit Aadhar number" maxlength="14" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">PAN / Govt ID</label>
+                <input type="text" id="fin-pan" class="form-control" placeholder="PAN card or Voter ID" />
+              </div>
+            </div>
+
+            <!-- Reference Section -->
+            <div style="margin-top:16px; padding-top:14px; border-top:1px dashed var(--border-color); display:flex; gap:16px; flex-wrap:wrap;">
+              <div class="form-group" style="flex:1; min-width:200px;">
+                <label class="form-label"><i class="ri-user-shared-line"></i> Reference Person Name</label>
+                <input type="text" id="fin-ref-person" class="form-control" placeholder="Guarantor / Reference name" />
+              </div>
+              <div class="form-group" style="flex:1; min-width:200px;">
+                <label class="form-label"><i class="ri-phone-find-line"></i> Reference Mobile</label>
+                <input type="tel" id="fin-ref-phone" class="form-control" placeholder="Reference mobile number" maxlength="10" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Device & Brand Details Section -->
+          <div style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:20px; margin-bottom:24px;">
+            <div style="font-family:var(--font-heading); font-weight:800; font-size:15px; margin-bottom:16px; color:#10b981; display:flex; align-items:center; gap:8px; border-bottom:1px dashed var(--border-color); padding-bottom:10px;">
+              <i class="ri-smartphone-line" style="font-size:18px;"></i>
+              <span>2. Device Specification & Sales Amount</span>
+            </div>
+            
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Brand Name <span class="required">*</span></label>
+                <input type="text" id="fin-brand" class="form-control" placeholder="e.g. Samsung, Vivo, Apple" required style="font-weight:700;" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Model Name <span class="required">*</span></label>
+                <input type="text" id="fin-model" class="form-control" placeholder="e.g. Galaxy S24 Ultra" required style="font-weight:700;" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Variant / Memory</label>
+                <input type="text" id="fin-variant" class="form-control" placeholder="e.g. 12GB / 256GB Black" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">IMEI Number</label>
+                <input type="text" id="fin-imei" class="form-control" placeholder="15-digit device IMEI" maxlength="15" style="font-weight:700;" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Device Cost (₹) <span class="required">*</span></label>
+                <input type="number" id="fin-amount" class="form-control" placeholder="Device price" required min="0" style="font-weight:700; color:var(--primary);" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Other Charges / Processing (₹)</label>
+                <input type="number" id="fin-other-charges" class="form-control" placeholder="Processing fee" value="0" min="0" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Financial Summary Calculation Card -->
+          <div style="background:linear-gradient(135deg, rgba(79,70,229,0.08) 0%, rgba(16,185,129,0.08) 100%); border:1.5px solid rgba(79,70,229,0.2); border-radius:var(--radius-lg); padding:20px; margin-bottom:24px;">
+            <div style="font-family:var(--font-heading); font-weight:800; font-size:15px; margin-bottom:16px; color:var(--primary); display:flex; align-items:center; gap:8px;">
+              <i class="ri-calculator-line" style="font-size:20px;"></i>
+              <span>3. Financial Calculation & Installment Setup</span>
+            </div>
+
+            <div class="form-grid" style="margin-bottom:16px;">
+              <div class="form-group">
+                <label class="form-label">Total Amount (₹)</label>
+                <input type="number" id="fin-total" class="form-control" readonly style="font-weight:900; font-size:16px; color:var(--primary); background:var(--card-bg);" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Down Payment Paid (₹) <span class="required">*</span></label>
+                <input type="number" id="fin-down-payment" class="form-control" placeholder="Amount paid as down payment" required min="0" style="font-weight:800; color:#10b981; font-size:16px;" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Balance Due for EMI (₹)</label>
+                <input type="number" id="fin-after-down" class="form-control" readonly style="font-weight:900; font-size:16px; color:#ef4444; background:var(--card-bg);" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Number of Installments <span class="required">*</span></label>
+                <select id="fin-num-installments" class="form-control" required style="font-weight:700; padding:8px 12px;">
+                  <option value="1">1 Installment</option>
+                  <option value="2">2 Installments</option>
+                  <option value="3" selected>3 Installments</option>
+                  <option value="4">4 Installments</option>
+                  <option value="5">5 Installments</option>
+                  <option value="6">6 Installments</option>
+                  <option value="7">7 Installments</option>
+                  <option value="8">8 Installments</option>
+                  <option value="9">9 Installments</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Installment Rows -->
+          <div style="background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:20px; margin-bottom:24px;">
+            <div style="font-family:var(--font-heading); font-weight:800; font-size:15px; margin-bottom:14px; color:var(--text-main); display:flex; align-items:center; justify-content:space-between;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <i class="ri-calendar-todo-line" style="color:var(--primary); font-size:18px;"></i>
+                <span>4. Installment Schedule & Due Dates (DD/MM/YYYY)</span>
+              </div>
+              <span style="font-size:11px; font-weight:600; color:var(--text-muted);">Format: DD/MM/YYYY</span>
+            </div>
+
+            <div id="installment-rows-container" style="display:flex; flex-direction:column; gap:10px;">
+              <!-- Dynamically generated with DD/MM/YYYY indicators -->
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:24px;">
+            <button type="button" id="fin-cancel-edit-btn" class="btn btn-secondary" style="display:none;" onclick="resetFinanceForm()"><i class="ri-close-line"></i> Cancel Edit</button>
+            <button type="reset" class="btn btn-secondary" onclick="resetFinanceForm()"><i class="ri-refresh-line"></i> Reset Form</button>
+            <button type="submit" id="fin-submit-btn" class="btn btn-primary" style="padding:10px 24px; font-weight:800;"><i class="ri-save-line"></i> Save Finance Record</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ============================================ -->
+      <!-- SECTION 2: FINANCE RECORDS LIST -->
+      <!-- ============================================ -->
+      <div class="glass-card" id="section-records" style="max-width:1100px; margin:0 auto; display:none;">
+        <div class="section-header" style="margin-bottom:16px; flex-wrap:wrap; gap:12px;">
+          <div>
+            <div class="section-title"><i class="ri-file-list-3-line" style="color:var(--primary);"></i> Customer Finance Records</div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">Click on a record to manage installments.</p>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; flex:1; justify-content:flex-end; min-width:280px;">
+            <div style="position:relative; flex:1; max-width:300px; min-width:180px;">
+              <i class="ri-search-line" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:14px;"></i>
+              <input type="text" id="fin-search-input" class="form-control" placeholder="Search by Name, Mobile, IMEI, Aadhar..." style="padding-left:34px; font-size:12px;" />
+            </div>
+            <select id="fin-sort-by" class="form-control" style="width:160px; font-size:12px; padding:6px 10px;" title="Sort Finance Records">
+              <option value="upcomingEmi" selected>📅 Upcoming EMIs</option>
+              <option value="all">📁 All Records</option>
+              <option value="loanNumber">🔢 Loan Number</option>
+              <option value="name">👤 Customer Name</option>
+              <option value="datePurchased">📅 Date Purchased</option>
+              <option value="lateEmi">🚨 Late EMIs</option>
+            </select>
+            <select id="fin-filter-status" class="form-control" style="width:130px; font-size:12px; padding:6px 10px;" title="Filter by Status">
+              <option value="All">All Status</option>
+              <option value="Active">Active</option>
+              <option value="Completed">Completed</option>
+              <option value="Overdue">Overdue</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Summary Metrics -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-bottom:20px;">
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(59,130,246,0.15); color:#3b82f6;"><i class="ri-file-list-3-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="fin-metric-total">0</div>
+              <div class="metric-label">Total Records</div>
+            </div>
+          </div>
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(245,158,11,0.15); color:#f59e0b;"><i class="ri-time-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="fin-metric-active">0</div>
+              <div class="metric-label">Active / Pending</div>
+            </div>
+          </div>
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(16,185,129,0.15); color:#10b981;"><i class="ri-check-double-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="fin-metric-completed">0</div>
+              <div class="metric-label">Fully Paid</div>
+            </div>
+          </div>
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(239,68,68,0.15); color:#ef4444;"><i class="ri-error-warning-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="fin-metric-outstanding">₹0</div>
+              <div class="metric-label">Total Outstanding</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="finance-records-list" style="display:flex; flex-direction:column; gap:14px;">
+          <!-- Dynamically Rendered -->
+        </div>
+      </div>
+
+      <!-- ============================================ -->
+      <!-- SECTION 3: PRINT FORM -->
+      <!-- ============================================ -->
+      <div class="glass-card" id="section-print" style="max-width:1100px; margin:0 auto; display:none;">
+        <div class="section-header no-print" style="margin-bottom:16px;">
+          <div>
+            <div class="section-title"><i class="ri-printer-line" style="color:var(--primary);"></i> Print Finance Form</div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">Select a record and print a form matching your physical format.</p>
+          </div>
+        </div>
+        <div class="no-print" style="margin-bottom:20px;">
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label"><i class="ri-search-line" style="color:var(--primary);"></i> Search Customer Record</label>
+            <input type="text" id="print-search-input" class="form-control" placeholder="Search by Name, Mobile Number, Loan Number, or Aadhar..." style="max-width:500px;" />
+          </div>
+          <label class="form-label">Select Finance Record</label>
+          <select id="print-record-select" class="form-control" style="max-width:500px;">
+            <option value="">-- Choose a record to print --</option>
+          </select>
+        </div>
+        <div id="print-form-container" style="display:none;">
+          <!-- Rendered print form -->
+        </div>
+        <div class="no-print" style="display:flex; justify-content:flex-end; margin-top:16px;">
+          <button class="btn btn-primary" onclick="window.print()"><i class="ri-printer-line"></i> Print This Form</button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bottom-nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+    <a href="inventory.html" class="bottom-nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+    <a href="add-device.html" class="bottom-nav-item"><i class="ri-add-circle-line"></i> Add</a>
+    <a href="staff-attendance.html" class="bottom-nav-item"><i class="ri-calendar-check-line"></i> Attendance</a>
+    <a href="finance.html" class="bottom-nav-item active"><i class="ri-bank-card-line"></i> Finance</a>
+    <a href="settings.html" class="bottom-nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+  </nav>
+
+</div>
+
+<!-- MODAL: INSTALLMENT DETAILS -->
+<div class="modal-overlay" id="installment-modal">
+  <div class="modal" style="max-width:650px; width:95%;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="inst-modal-title">Finance Details</h3>
+      <button class="icon-btn modal-close-btn"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body" style="padding:20px; max-height:70vh; overflow-y:auto;">
+      <div id="inst-modal-body">
+        <!-- Dynamically Rendered -->
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-close-btn">Close</button>
+      <button class="btn btn-primary" id="inst-modal-delete-btn" style="background:#ef4444; border-color:#ef4444;"><i class="ri-delete-bin-line"></i> Delete Record</button>
+    </div>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  AuthManager.requireAuth(false); // Staff & Admin allowed
+  App.highlightNav("finance.html");
+
+  if (window.initFirebaseSystem) {
+    await window.initFirebaseSystem();
+  }
+
+  // Date Formatter: DD/MM/YYYY
+  window.formatDDMMYYYY = (dateStr) => {
+    if (!dateStr) return "N/A";
+    const str = String(dateStr).trim();
+    if (!str) return "N/A";
+    const parts = str.split("T")[0].split("-");
+    if (parts.length === 3 && parts[0].length === 4) {
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
+
+  const todayStr = new Date().toISOString().split("T")[0];
+
+  // Set default purchase date
+  const purchaseDateInput = document.getElementById("fin-purchase-date");
+  if (purchaseDateInput && !purchaseDateInput.value) {
+    purchaseDateInput.value = todayStr;
+  }
+
+  // ==============================
+  // RESET / CANCEL EDIT FORM
+  // ==============================
+  window.resetFinanceForm = () => {
+    document.getElementById("finance-form").reset();
+    document.getElementById("fin-editing-id").value = "";
+    document.getElementById("fin-other-charges").value = "0";
+    if (purchaseDateInput) purchaseDateInput.value = todayStr;
+    document.getElementById("fin-submit-btn").innerHTML = `<i class="ri-save-line"></i> Save Finance Record`;
+    document.getElementById("fin-cancel-edit-btn").style.display = "none";
+    generateInstallmentRows();
+  };
+
+  // ==============================
+  // AUTO-CALCULATE FINANCE FIELDS
+  // ==============================
+  const calcFinance = () => {
+    const amount = parseFloat(document.getElementById("fin-amount").value) || 0;
+    const otherCharges = parseFloat(document.getElementById("fin-other-charges").value) || 0;
+    const downPayment = parseFloat(document.getElementById("fin-down-payment").value) || 0;
+    const total = amount + otherCharges;
+    const afterDown = Math.max(0, total - downPayment);
+    document.getElementById("fin-total").value = total;
+    document.getElementById("fin-after-down").value = afterDown;
+    return { total, afterDown };
+  };
+
+  ["fin-amount", "fin-other-charges", "fin-down-payment"].forEach(id => {
+    document.getElementById(id).addEventListener("input", () => {
+      calcFinance();
+      generateInstallmentRows();
+    });
+  });
+
+  // ==============================
+  // DYNAMIC INSTALLMENT ROWS
+  // ==============================
+  const generateInstallmentRows = (existingInstallments = null) => {
+    const numInst = parseInt(document.getElementById("fin-num-installments").value) || 3;
+    const { afterDown } = calcFinance();
+    const perInstallment = numInst > 0 ? Math.ceil(afterDown / numInst) : 0;
+
+    const container = document.getElementById("installment-rows-container");
+    let html = "";
+
+    for (let i = 1; i <= numInst; i++) {
+      let dueDateStr = "";
+      let instAmount = 0;
+
+      if (existingInstallments && existingInstallments[i - 1]) {
+        dueDateStr = existingInstallments[i - 1].dueDate || "";
+        instAmount = existingInstallments[i - 1].amount || 0;
+      } else {
+        const dueDate = new Date();
+        dueDate.setDate(dueDate.getDate() + (i * 30));
+        dueDateStr = dueDate.toISOString().split("T")[0];
+        instAmount = i === numInst ? (afterDown - perInstallment * (numInst - 1)) : perInstallment;
+      }
+
+      const formattedLabel = formatDDMMYYYY(dueDateStr);
+
+      html += `
+        <div class="fin-installment-row" style="background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:12px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div style="font-weight:800; font-size:13px; min-width:130px; color:var(--primary); display:flex; align-items:center; gap:8px;">
+            <span style="width:24px; height:24px; border-radius:50%; background:rgba(79,70,229,0.15); color:var(--primary); display:inline-flex; align-items:center; justify-content:center; font-size:11px; font-weight:800;">${i}</span>
+            <span>Installment ${i}</span>
+          </div>
+          <div style="flex:1; min-width:160px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label style="font-size:11px; color:var(--text-muted); font-weight:600;">Due Date</label>
+              <span class="inst-date-fmt-badge" style="font-size:11px; font-weight:700; color:var(--primary); background:rgba(79,70,229,0.1); padding:2px 8px; border-radius:4px;"><i class="ri-calendar-event-line"></i> ${formattedLabel}</span>
+            </div>
+            <input type="date" class="form-control inst-due-date" value="${dueDateStr}" onchange="this.previousElementSibling.querySelector('.inst-date-fmt-badge').innerHTML = '<i class=\\'ri-calendar-event-line\\'></i> ' + formatDDMMYYYY(this.value)" style="padding:6px 10px; font-size:12px; font-weight:600;" />
+          </div>
+          <div style="flex:1; min-width:140px;">
+            <label style="font-size:11px; color:var(--text-muted); font-weight:600; margin-bottom:4px; display:block;">Amount (₹)</label>
+            <input type="number" class="form-control inst-amount" value="${Math.max(0, instAmount)}" min="0" style="padding:6px 10px; font-size:12px; font-weight:700;" />
+          </div>
+        </div>
+      `;
+    }
+    container.innerHTML = html;
+  };
+
+  document.getElementById("fin-num-installments").addEventListener("change", () => generateInstallmentRows());
+  generateInstallmentRows();
+
+  // ==============================
+  // SAVE / UPDATE FINANCE RECORD
+  // ==============================
+  document.getElementById("finance-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const editingId = document.getElementById("fin-editing-id").value;
+    const { total, afterDown } = calcFinance();
+
+    // Collect installment data
+    const instDueDates = document.querySelectorAll(".inst-due-date");
+    const instAmounts = document.querySelectorAll(".inst-amount");
+    const installments = [];
+
+    // If editing, preserve paid status if index exists
+    let existingRecord = null;
+    if (editingId) {
+      const records = await window.DB_Adapter.getFinanceRecords();
+      existingRecord = records.find(r => r.id === editingId);
+    }
+
+    instDueDates.forEach((input, i) => {
+      const prevInst = existingRecord && existingRecord.installments ? existingRecord.installments[i] : null;
+      installments.push({
+        number: i + 1,
+        dueDate: input.value,
+        amount: parseFloat(instAmounts[i].value) || 0,
+        status: prevInst ? prevInst.status : "Pending",
+        paidDate: prevInst ? (prevInst.paidDate || "") : "",
+        paidAmount: prevInst ? (prevInst.paidAmount || 0) : 0,
+        isLate: prevInst ? (prevInst.isLate || false) : false
+      });
+    });
+
+    const finObj = {
+      id: editingId || undefined,
+      loanNumber: document.getElementById("fin-loan-no").value.trim(),
+      purchaseDate: document.getElementById("fin-purchase-date").value || todayStr,
+      customerName: document.getElementById("fin-name").value.trim(),
+      address: document.getElementById("fin-address").value.trim(),
+      landmark: document.getElementById("fin-landmark").value.trim(),
+      pincode: document.getElementById("fin-pincode").value.trim(),
+      mobileNumber: document.getElementById("fin-mobile").value.trim(),
+      aadharNumber: document.getElementById("fin-aadhar").value.trim(),
+      panOrOtherId: document.getElementById("fin-pan").value.trim(),
+      referencePerson: document.getElementById("fin-ref-person").value.trim(),
+      referencePhone: document.getElementById("fin-ref-phone").value.trim(),
+      brand: document.getElementById("fin-brand").value.trim(),
+      model: document.getElementById("fin-model").value.trim(),
+      variant: document.getElementById("fin-variant").value.trim(),
+      imei: document.getElementById("fin-imei").value.trim(),
+      amount: parseFloat(document.getElementById("fin-amount").value) || 0,
+      otherCharges: parseFloat(document.getElementById("fin-other-charges").value) || 0,
+      totalAmount: total,
+      downPayment: parseFloat(document.getElementById("fin-down-payment").value) || 0,
+      amountAfterDown: afterDown,
+      numberOfInstallments: parseInt(document.getElementById("fin-num-installments").value),
+      installments: installments,
+      status: existingRecord ? existingRecord.status : "Active",
+      createdBy: existingRecord ? existingRecord.createdBy : (AuthManager.currentUser?.name || "Admin")
+    };
+
+    await window.DB_Adapter.saveFinanceRecord(finObj);
+
+    await window.DB_Adapter.addLog({
+      user: AuthManager.currentUser?.name || "Admin",
+      username: AuthManager.currentUser?.username || "admin",
+      role: "Admin",
+      action: editingId ? "Finance Update" : "Finance Entry",
+      details: `${editingId ? 'Updated' : 'Created'} finance record [${finObj.loanNumber}] for "${finObj.customerName}" — ${finObj.brand} ${finObj.model} (₹${total.toLocaleString()})`
+    });
+
+    App.showToast(`✅ Finance record ${editingId ? 'updated' : 'created'} for ${finObj.customerName}!`);
+    resetFinanceForm();
+    renderFinanceRecords();
+
+    if (editingId) {
+      setActiveTab(tabRecords, secRecords);
+    }
+  });
+
+  // ==============================
+  // EDIT FINANCE RECORD
+  // ==============================
+  window.editFinanceRecord = async (recId) => {
+    const records = await window.DB_Adapter.getFinanceRecords();
+    const rec = records.find(r => r.id === recId);
+    if (!rec) return;
+
+    document.getElementById("fin-editing-id").value = rec.id;
+    document.getElementById("fin-loan-no").value = rec.loanNumber || "";
+    document.getElementById("fin-purchase-date").value = rec.purchaseDate || todayStr;
+    document.getElementById("fin-name").value = rec.customerName || "";
+    document.getElementById("fin-address").value = rec.address || "";
+    document.getElementById("fin-landmark").value = rec.landmark || "";
+    document.getElementById("fin-pincode").value = rec.pincode || "";
+    document.getElementById("fin-mobile").value = rec.mobileNumber || "";
+    document.getElementById("fin-aadhar").value = rec.aadharNumber || "";
+    document.getElementById("fin-pan").value = rec.panOrOtherId || "";
+    document.getElementById("fin-ref-person").value = rec.referencePerson || "";
+    document.getElementById("fin-ref-phone").value = rec.referencePhone || "";
+    document.getElementById("fin-brand").value = rec.brand || "";
+    document.getElementById("fin-model").value = rec.model || "";
+    document.getElementById("fin-variant").value = rec.variant || "";
+    document.getElementById("fin-imei").value = rec.imei || "";
+    document.getElementById("fin-amount").value = rec.amount || 0;
+    document.getElementById("fin-other-charges").value = rec.otherCharges || 0;
+    document.getElementById("fin-down-payment").value = rec.downPayment || 0;
+    document.getElementById("fin-num-installments").value = rec.numberOfInstallments || rec.installments?.length || 3;
+
+    calcFinance();
+    generateInstallmentRows(rec.installments);
+
+    document.getElementById("fin-submit-btn").innerHTML = `<i class="ri-check-double-line"></i> Update Finance Record`;
+    document.getElementById("fin-cancel-edit-btn").style.display = "inline-flex";
+
+    App.closeModal("installment-modal");
+    setActiveTab(tabAdd, secAdd);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // ==============================
+  // RENDER FINANCE RECORDS
+  // ==============================
+  const renderFinanceRecords = async () => {
+    const allRecords = await window.DB_Adapter.getFinanceRecords();
+    const filterStatus = document.getElementById("fin-filter-status").value;
+
+    const today = new Date();
+    today.setHours(0,0,0,0);
+
+    // Calculate overdue status and days late for each record
+    allRecords.forEach(rec => {
+      rec.lateEmis = [];
+      if (rec.installments) {
+        rec.installments.forEach(inst => {
+          const instStatus = (inst.status || "").toUpperCase();
+          if (instStatus === "PENDING" || instStatus === "PARTIALLY PAID") {
+            if (inst.dueDate) {
+              const due = new Date(inst.dueDate);
+              due.setHours(0,0,0,0);
+              if (due < today) {
+                const diffTime = Math.abs(today - due);
+                const daysLate = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                rec.lateEmis.push({
+                  number: inst.number,
+                  dueDate: inst.dueDate,
+                  amount: inst.amount,
+                  daysLate: daysLate
+                });
+              }
+            }
+          }
+        });
+      }
+
+      if (rec.installments) {
+        const allPaid = rec.installments.every(inst => (inst.status || "").toUpperCase() === "PAID");
+        if (allPaid) rec.status = "Completed";
+        else if (rec.lateEmis.length > 0) rec.status = "Overdue";
+        else rec.status = "Active";
+      }
+    });
+
+    // Metrics
+    const activeCount = allRecords.filter(r => r.status === "Active" || r.status === "Overdue").length;
+    const completedCount = allRecords.filter(r => r.status === "Completed").length;
+    const overdueCount = allRecords.filter(r => r.status === "Overdue").length;
+    let totalOutstanding = 0;
+    allRecords.forEach(r => {
+      if (r.installments) {
+        r.installments.forEach(inst => {
+          if ((inst.status || "").toUpperCase() !== "PAID") totalOutstanding += (inst.amount || 0);
+        });
+      }
+    });
+
+    document.getElementById("fin-metric-total").textContent = allRecords.length;
+    document.getElementById("fin-metric-active").textContent = `${activeCount} (${overdueCount} Late)`;
+    document.getElementById("fin-metric-completed").textContent = completedCount;
+    document.getElementById("fin-metric-outstanding").textContent = `₹${totalOutstanding.toLocaleString()}`;
+
+    // Search & Status Filter
+    const searchQuery = (document.getElementById("fin-search-input")?.value || "").trim().toLowerCase();
+
+    const filtered = allRecords.filter(r => {
+      const matchesStatus = filterStatus === "All" ? true : r.status === filterStatus;
+      if (!matchesStatus) return false;
+
+      if (!searchQuery) return true;
+
+      const name = (r.customerName || "").toLowerCase();
+      const mobile = (r.mobileNumber || "").toLowerCase();
+      const imei = (r.imei || "").toLowerCase();
+      const aadhar = (r.aadharNumber || "").toLowerCase();
+      const loan = (r.loanNumber || "").toLowerCase();
+
+      return name.includes(searchQuery) || 
+             mobile.includes(searchQuery) || 
+             imei.includes(searchQuery) || 
+             aadhar.includes(searchQuery) ||
+             loan.includes(searchQuery);
+    });
+
+    // Helper to get nearest upcoming EMI date
+    const getNextUpcomingDate = (rec) => {
+      if (!rec.installments || rec.installments.length === 0) return null;
+      const pendingOrPartial = rec.installments.filter(i => {
+        const s = (i.status || "").toUpperCase();
+        return (s === "PENDING" || s === "PARTIALLY PAID") && i.dueDate;
+      });
+      if (pendingOrPartial.length === 0) return null;
+      
+      const dates = pendingOrPartial.map(i => {
+        const d = new Date(i.dueDate);
+        d.setHours(0,0,0,0);
+        return d;
+      }).sort((a,b) => a - b);
+
+      const future = dates.find(d => d >= today);
+      return future || dates[0];
+    };
+
+    // Sort Records
+    const sortBy = document.getElementById("fin-sort-by")?.value || "upcomingEmi";
+
+    filtered.sort((a, b) => {
+      if (sortBy === "upcomingEmi") {
+        const aNext = getNextUpcomingDate(a);
+        const bNext = getNextUpcomingDate(b);
+        if (aNext && bNext) return aNext - bNext;
+        if (aNext) return -1;
+        if (bNext) return 1;
+        return 0;
+      } else if (sortBy === "lateEmi") {
+        const aMaxLate = a.lateEmis && a.lateEmis.length > 0 ? Math.max(...a.lateEmis.map(e => e.daysLate)) : -1;
+        const bMaxLate = b.lateEmis && b.lateEmis.length > 0 ? Math.max(...b.lateEmis.map(e => e.daysLate)) : -1;
+        return bMaxLate - aMaxLate;
+      } else if (sortBy === "loanNumber") {
+        return (a.loanNumber || "").localeCompare(b.loanNumber || "", undefined, { numeric: true, sensitivity: 'base' });
+      } else if (sortBy === "name") {
+        return (a.customerName || "").localeCompare(b.customerName || "");
+      } else if (sortBy === "datePurchased") {
+        const aTime = a.purchaseDate ? new Date(a.purchaseDate).getTime() : 0;
+        const bTime = b.purchaseDate ? new Date(b.purchaseDate).getTime() : 0;
+        return bTime - aTime;
+      }
+      return 0; // "all"
+    });
+
+    const listEl = document.getElementById("finance-records-list");
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `
+        <div class="empty-state" style="padding:40px; text-align:center;">
+          <i class="ri-bank-card-line" style="font-size:48px; color:var(--text-muted); display:block; margin-bottom:10px;"></i>
+          <div style="font-weight:600; color:var(--text-muted);">${searchQuery ? 'No matching finance records found' : 'No finance records found'}</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${searchQuery ? 'Try searching with another keyword.' : 'Use "New Finance Entry" tab to add a record.'}</div>
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(rec => {
+      const paidInstallments = rec.installments ? rec.installments.filter(i => (i.status || "").toUpperCase() === "PAID").length : 0;
+      const totalInstallments = rec.numberOfInstallments || rec.installments?.length || 1;
+      const paidAmount = rec.installments ? rec.installments.filter(i => (i.status || "").toUpperCase() === "PAID").reduce((s, i) => s + (i.paidAmount || i.amount || 0), 0) : 0;
+      const remaining = (rec.amountAfterDown || 0) - paidAmount;
+      const progressPct = totalInstallments > 0 ? Math.round((paidInstallments / totalInstallments) * 100) : 0;
+
+      let badgeClass = 'fin-badge-active';
+      let badgeText = 'ACTIVE';
+      if (rec.status === "Completed") { badgeClass = 'fin-badge-completed'; badgeText = '✅ COMPLETED'; }
+      else if (rec.status === "Overdue") { badgeClass = 'fin-badge-overdue'; badgeText = `🚨 OVERDUE (${rec.lateEmis.length} LATE)`; }
+
+      const progressColor = rec.status === "Completed" ? "#10b981" : rec.status === "Overdue" ? "#ef4444" : "#3b82f6";
+      const purDateFormatted = formatDDMMYYYY(rec.purchaseDate);
+
+      // Late EMI Alert Banner for card
+      let lateAlertBanner = "";
+      if (rec.lateEmis && rec.lateEmis.length > 0) {
+        const primaryLate = rec.lateEmis[0];
+        lateAlertBanner = `
+          <div style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); border-radius:6px; padding:6px 10px; margin-bottom:8px; font-size:11px; font-weight:700; color:#ef4444; display:flex; align-items:center; justify-content:space-between;">
+            <span>🚨 <strong>LATE EMI ALERT:</strong> EMI ${primaryLate.number} is overdue by <strong>${primaryLate.daysLate} days</strong> (Due: ${formatDDMMYYYY(primaryLate.dueDate)})</span>
+            <span style="font-size:10px; font-weight:800; background:#ef4444; color:#fff; padding:2px 6px; border-radius:4px;">${primaryLate.daysLate} DAYS LATE</span>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="fin-card" onclick="openInstallmentModal('${rec.id}')" style="${rec.status === 'Overdue' ? 'border-left:4px solid #ef4444;' : ''}">
+          <div class="fin-card-header">
+            <div>
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                <span style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:4px; background:rgba(79,70,229,0.15); color:var(--primary);">LOAN: ${rec.loanNumber || 'N/A'}</span>
+                <span style="font-weight:800; font-size:16px;">${rec.customerName}</span>
+                <span style="font-size:11px; color:var(--text-muted);"><i class="ri-calendar-event-line"></i> Purchased: ${purDateFormatted}</span>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted);"><i class="ri-phone-line"></i> ${rec.mobileNumber} ${rec.landmark ? '• ' + rec.landmark : ''}</div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); editFinanceRecord('${rec.id}')" title="Edit Full Entry" style="padding:4px 10px; font-size:11px;"><i class="ri-edit-line"></i> Edit Entry</button>
+              <span class="fin-badge ${badgeClass}">${badgeText}</span>
+            </div>
+          </div>
+          ${lateAlertBanner}
+          <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:10px;">
+            <div style="font-size:13px;"><span style="color:var(--text-muted);">Device:</span> <strong>${rec.brand} ${rec.model}</strong> ${rec.variant ? '(' + rec.variant + ')' : ''}</div>
+            <div style="font-size:13px;"><span style="color:var(--text-muted);">Total:</span> <strong style="color:var(--primary);">₹${(rec.totalAmount || 0).toLocaleString()}</strong></div>
+            <div style="font-size:13px;"><span style="color:var(--text-muted);">Down:</span> <strong>₹${(rec.downPayment || 0).toLocaleString()}</strong></div>
+            <div style="font-size:13px;"><span style="color:var(--text-muted);">Remaining:</span> <strong style="color:${remaining > 0 ? '#ef4444' : '#10b981'};">₹${remaining.toLocaleString()}</strong></div>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="fin-progress-bar" style="flex:1;">
+              <div class="fin-progress-fill" style="width:${progressPct}%; background:${progressColor};"></div>
+            </div>
+            <span style="font-size:12px; font-weight:700; color:var(--text-muted);">${paidInstallments}/${totalInstallments} paid</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    updatePrintSelectOptions(allRecords);
+  };
+
+  // Filter print options based on search query (Name, Mobile, Loan Number, Aadhar)
+  const updatePrintSelectOptions = async (allRecords = null) => {
+    if (!allRecords) allRecords = await window.DB_Adapter.getFinanceRecords();
+    const query = (document.getElementById("print-search-input")?.value || "").trim().toLowerCase();
+
+    const filtered = allRecords.filter(r => {
+      if (!query) return true;
+      const name = (r.customerName || "").toLowerCase();
+      const mobile = (r.mobileNumber || "").toLowerCase();
+      const loan = (r.loanNumber || "").toLowerCase();
+      const aadhar = (r.aadharNumber || "").toLowerCase();
+      return name.includes(query) || mobile.includes(query) || loan.includes(query) || aadhar.includes(query);
+    });
+
+    const printSelect = document.getElementById("print-record-select");
+    printSelect.innerHTML = `<option value="">-- Choose a record to print (${filtered.length} found) --</option>` +
+      filtered.map(r => `<option value="${r.id}">[${r.loanNumber || 'N/A'}] ${r.customerName} (${r.mobileNumber}) — ${r.brand} ${r.model}</option>`).join("");
+  };
+
+  document.getElementById("fin-filter-status").addEventListener("change", renderFinanceRecords);
+  document.getElementById("fin-sort-by").addEventListener("change", renderFinanceRecords);
+  document.getElementById("fin-search-input").addEventListener("input", renderFinanceRecords);
+  document.getElementById("print-search-input").addEventListener("input", () => updatePrintSelectOptions());
+
+  // ==============================
+  // INSTALLMENT DETAIL MODAL (WITH LATE EMI ALERT & DAYS LATE CALCULATION)
+  // ==============================
+  window.openInstallmentModal = async (recId) => {
+    const records = await window.DB_Adapter.getFinanceRecords();
+    const rec = records.find(r => r.id === recId);
+    if (!rec) return;
+
+    document.getElementById("inst-modal-title").textContent = `[${rec.loanNumber || 'N/A'}] ${rec.customerName} — Finance & EMI Details`;
+
+    const purDateFormatted = formatDDMMYYYY(rec.purchaseDate);
+
+    const today = new Date();
+    today.setHours(0,0,0,0);
+
+    // Calculate late EMIs and days late
+    let lateEmisModal = [];
+    if (rec.installments) {
+      rec.installments.forEach(inst => {
+        const instStatus = (inst.status || "").toUpperCase();
+        if (instStatus === "PENDING" || instStatus === "PARTIALLY PAID") {
+          if (inst.dueDate) {
+            const due = new Date(inst.dueDate);
+            due.setHours(0,0,0,0);
+            if (due < today) {
+              const diffTime = Math.abs(today - due);
+              const daysLate = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+              lateEmisModal.push({
+                number: inst.number,
+                dueDate: inst.dueDate,
+                amount: inst.amount,
+                daysLate: daysLate
+              });
+            }
+          }
+        }
+      });
+    }
+
+    let lateAlertBannerHtml = "";
+    if (lateEmisModal.length > 0) {
+      lateAlertBannerHtml = `
+        <div style="background:rgba(239,68,68,0.12); border:1px solid #ef4444; border-radius:8px; padding:10px 14px; margin-bottom:14px; color:#ef4444; font-weight:700; font-size:12px; display:flex; align-items:flex-start; gap:10px;">
+          <i class="ri-alarm-warning-line" style="font-size:22px; flex-shrink:0; margin-top:2px;"></i>
+          <div>
+            <div style="font-size:13px; font-weight:900;">🚨 LATE EMI PAYMENT ALERT</div>
+            <div style="font-weight:500; font-size:11px; margin-top:3px; line-height:1.5;">
+              ${lateEmisModal.map(e => `• <strong>EMI ${e.number}</strong> is overdue by <strong style="text-decoration:underline;">${e.daysLate} days</strong> (Due Date: ${formatDDMMYYYY(e.dueDate)}, Amount: ₹${e.amount.toLocaleString()})`).join('<br/>')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    let detailsHtml = `
+      ${lateAlertBannerHtml}
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px 20px; margin-bottom:16px; padding:14px; border-radius:var(--radius-md); background:var(--bg-secondary); border:1px solid var(--border-color);">
+        <div class="fin-detail-row"><span class="fin-detail-label">Loan Number:</span> <span class="fin-detail-value" style="color:var(--primary);">${rec.loanNumber || 'N/A'}</span></div>
+        <div class="fin-detail-row"><span class="fin-detail-label">Date Purchased:</span> <span class="fin-detail-value">${purDateFormatted}</span></div>
+        <div class="fin-detail-row"><span class="fin-detail-label">Customer Name:</span> <span class="fin-detail-value">${rec.customerName}</span></div>
+        <div class="fin-detail-row"><span class="fin-detail-label">Mobile Number:</span> <span class="fin-detail-value">${rec.mobileNumber}</span></div>
+        <div class="fin-detail-row"><span class="fin-detail-label">Aadhar Number:</span> <span class="fin-detail-value">${rec.aadharNumber || 'N/A'}</span></div>
+        <div class="fin-detail-row"><span class="fin-detail-label">Device:</span> <span class="fin-detail-value">${rec.brand} ${rec.model} ${rec.variant || ''}</span></div>
+        <div class="fin-detail-row"><span class="fin-detail-label">IMEI:</span> <span class="fin-detail-value">${rec.imei || 'N/A'}</span></div>
+        <div class="fin-detail-row"><span class="fin-detail-label">Total Amount:</span> <span class="fin-detail-value" style="color:var(--primary);">₹${(rec.totalAmount||0).toLocaleString()}</span></div>
+        <div class="fin-detail-row"><span class="fin-detail-label">Down Payment:</span> <span class="fin-detail-value">₹${(rec.downPayment||0).toLocaleString()}</span></div>
+        <div class="fin-detail-row"><span class="fin-detail-label">Balance Due:</span> <span class="fin-detail-value" style="color:#ef4444;">₹${(rec.amountAfterDown||0).toLocaleString()}</span></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div style="font-family:var(--font-heading); font-weight:700; font-size:14px;"><i class="ri-calculator-line" style="color:var(--primary);"></i> Installment Schedule & Live Carryover</div>
+        <button class="btn btn-secondary btn-sm" onclick="editFinanceRecord('${rec.id}')"><i class="ri-edit-line"></i> Full Edit Entry</button>
+      </div>
+
+      <div style="padding:12px; border-radius:var(--radius-md); background:var(--bg-secondary); border:1px solid var(--border-color); margin-bottom:14px;">
+        <div style="font-size:11px; color:var(--text-muted); margin-bottom:10px; background:rgba(79,70,229,0.08); padding:8px 12px; border-radius:6px; border:1px solid rgba(79,70,229,0.15);">
+          ⚡ <strong>Live Dynamic Formula:</strong> <code>Next EMI = Next Base Amount + (EMI Due - Paid Amount + Penalty)</code><br/>
+          Changing Paid Amount, Penalty, or Due Amount in any EMI will dynamically update the next EMI live!
+        </div>
+        <div id="modal-schedule-list" style="display:flex; flex-direction:column; gap:10px;">
+    `;
+
+    if (rec.installments && rec.installments.length > 0) {
+      rec.installments.forEach((inst, idx) => {
+        const due = inst.dueDate ? new Date(inst.dueDate) : null;
+        if (due) due.setHours(0,0,0,0);
+        const instStatus = (inst.status || "").toUpperCase();
+        const isOverdue = (instStatus === "PENDING" || instStatus === "PARTIALLY PAID") && due && due < today;
+        let daysLate = 0;
+        if (isOverdue) {
+          const diffTime = Math.abs(today - due);
+          daysLate = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        }
+
+        const paidVal = inst.paidAmount !== undefined ? inst.paidAmount : (instStatus === "PAID" ? inst.amount : 0);
+        const penaltyVal = inst.penaltyAmount || 0;
+        const baseAmt = inst.baseAmount || inst.amount;
+
+        let statusBadgeHtml = '';
+        if (instStatus === "PAID") {
+          statusBadgeHtml = inst.isLate
+            ? `<span class="fin-badge fin-badge-late">⚠️ PAID LATE ${penaltyVal > 0 ? '(+₹' + penaltyVal + ' Penalty)' : ''}</span>`
+            : `<span class="fin-badge fin-badge-paid">✅ PAID</span>`;
+        } else if (instStatus === "PARTIALLY PAID") {
+          statusBadgeHtml = isOverdue
+            ? `<span class="fin-badge fin-badge-overdue">🚨 PARTIAL & ${daysLate} DAYS LATE</span>`
+            : `<span class="fin-badge" style="background:rgba(59,130,246,0.15); color:#3b82f6;">🔵 PARTIALLY PAID</span>`;
+        } else {
+          statusBadgeHtml = isOverdue
+            ? `<span class="fin-badge fin-badge-overdue">🚨 OVERDUE (${daysLate} DAYS LATE)</span>`
+            : `<span class="fin-badge fin-badge-pending">🟡 PENDING</span>`;
+        }
+
+        detailsHtml += `
+          <div class="fin-installment-row modal-inst-row" data-idx="${idx}" style="padding:10px; flex-direction:column; align-items:stretch; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div style="font-weight:800; font-size:13px; color:var(--primary);">
+                EMI ${inst.number} <span class="inst-carry-label" style="font-size:11px; color:#ef4444; font-weight:600;"></span>
+              </div>
+              <div class="inst-badge-container">${statusBadgeHtml}</div>
+            </div>
+            
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap:8px;">
+              <div>
+                <label style="font-size:10px; color:var(--text-muted); font-weight:600;">Due Date</label>
+                <input type="date" class="form-control modal-inst-due" value="${inst.dueDate}" style="padding:4px 6px; font-size:11px;" />
+              </div>
+              <div>
+                <label style="font-size:10px; color:var(--text-muted); font-weight:600;">Total Due Amount (₹)</label>
+                <input type="number" class="form-control modal-inst-amt" data-base-amount="${baseAmt}" value="${inst.amount}" style="padding:4px 6px; font-size:11px; font-weight:700;" />
+              </div>
+              <div>
+                <label style="font-size:10px; color:var(--text-muted); font-weight:600;">Paid Amount (₹)</label>
+                <input type="number" class="form-control modal-inst-paid" value="${paidVal}" placeholder="0" style="padding:4px 6px; font-size:11px; font-weight:700; color:#10b981;" />
+              </div>
+              <div>
+                <label style="font-size:10px; color:var(--text-muted); font-weight:600;">Penalty Fee (₹)</label>
+                <input type="number" class="form-control modal-inst-penalty" value="${penaltyVal}" placeholder="0" style="padding:4px 6px; font-size:11px; font-weight:700; color:#ef4444;" />
+              </div>
+              <div>
+                <label style="font-size:10px; color:var(--text-muted); font-weight:600;">Status</label>
+                <select class="form-control modal-inst-st" style="padding:4px 6px; font-size:11px; font-weight:700;">
+                  <option value="Pending" ${instStatus === 'PENDING' ? 'selected' : ''}>🟡 Pending</option>
+                  <option value="Paid" ${instStatus === 'PAID' && !inst.isLate ? 'selected' : ''}>✅ Paid (Full)</option>
+                  <option value="Paid Late" ${instStatus === 'PAID' && inst.isLate ? 'selected' : ''}>⚠️ Paid Late (+Penalty)</option>
+                  <option value="Partially Paid" ${instStatus === 'PARTIALLY PAID' ? 'selected' : ''}>🔵 Partially Paid</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:4px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="quickPartialPay('${rec.id}', ${idx})" style="font-size:10px; padding:3px 8px;"><i class="ri-percent-line"></i> Quick Partial Pay</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="quickLatePay('${rec.id}', ${idx})" style="font-size:10px; padding:3px 8px; color:#f59e0b;"><i class="ri-alarm-warning-line"></i> Quick Paid Late + ₹500 Penalty</button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    detailsHtml += `
+        </div>
+        <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+          <button class="btn btn-primary btn-sm" onclick="saveModalSchedule('${rec.id}')"><i class="ri-save-line"></i> Save All Schedule & Payment Changes</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("inst-modal-body").innerHTML = detailsHtml;
+
+    // Delete button (Admin Only)
+    const deleteBtn = document.getElementById("inst-modal-delete-btn");
+    if (deleteBtn) {
+      if (AuthManager.isAdmin()) {
+        deleteBtn.style.display = "inline-flex";
+        deleteBtn.onclick = async () => {
+          if (await App.confirm(`Delete finance record [${rec.loanNumber || ''}] for "${rec.customerName}"? This cannot be undone.`)) {
+            await window.DB_Adapter.deleteFinanceRecord(rec.id);
+            App.closeModal("installment-modal");
+            App.showToast("Finance record deleted.");
+            renderFinanceRecords();
+          }
+        };
+      } else {
+        deleteBtn.style.display = "none";
+      }
+    }
+
+    // Attach live input listeners to dynamically recalculate carryover
+    const modalBody = document.getElementById("inst-modal-body");
+    modalBody.querySelectorAll("input, select").forEach(input => {
+      input.addEventListener("input", () => recalculateModalSchedule());
+      input.addEventListener("change", () => recalculateModalSchedule());
+    });
+
+    App.openModal("installment-modal");
+    recalculateModalSchedule(); // Initial dynamic calculation
+  };
+
+  // ==============================
+  // DYNAMIC RECALCULATION ENGINE (LIVE CASCADING ACROSS ALL EMIS)
+  // ==============================
+  window.recalculateModalSchedule = () => {
+    const rows = document.querySelectorAll(".modal-inst-row");
+    if (!rows || rows.length === 0) return;
+
+    let carryoverFromPrev = 0;
+
+    rows.forEach((row, idx) => {
+      const amtInput = row.querySelector(".modal-inst-amt");
+      const paidInput = row.querySelector(".modal-inst-paid");
+      const penaltyInput = row.querySelector(".modal-inst-penalty");
+      const statusSelect = row.querySelector(".modal-inst-st");
+      const carryLabel = row.querySelector(".inst-carry-label");
+
+      // Read original base amount for this EMI
+      let baseAmount = parseFloat(amtInput.getAttribute("data-base-amount"));
+      if (isNaN(baseAmount) || baseAmount <= 0) {
+        baseAmount = parseFloat(amtInput.value) || 0;
+        amtInput.setAttribute("data-base-amount", baseAmount);
+      }
+
+      // Calculate Total Due for current EMI (Base + Carried in from previous EMI)
+      const currentEmiDue = baseAmount + carryoverFromPrev;
+      amtInput.value = currentEmiDue;
+
+      const paidVal = parseFloat(paidInput.value) || 0;
+      const penaltyVal = parseFloat(penaltyInput.value) || 0;
+      const stVal = statusSelect ? statusSelect.value : "Pending";
+
+      // Calculate carryover to next EMI
+      let carryoverToNext = 0;
+
+      if (stVal === "Partially Paid") {
+        const unpaid = Math.max(0, currentEmiDue - paidVal);
+        carryoverToNext = unpaid + penaltyVal;
+      } else if (stVal === "Paid Late") {
+        const unpaid = Math.max(0, currentEmiDue - paidVal);
+        carryoverToNext = unpaid + penaltyVal;
+      } else if (stVal === "Paid") {
+        const unpaid = Math.max(0, currentEmiDue - paidVal);
+        carryoverToNext = unpaid + penaltyVal;
+      } else if (stVal === "Pending") {
+        if (paidVal > 0 || penaltyVal > 0) {
+          const unpaid = Math.max(0, currentEmiDue - paidVal);
+          carryoverToNext = unpaid + penaltyVal;
+        } else {
+          carryoverToNext = 0;
+        }
+      }
+
+      // Update badge label for this row
+      if (carryoverToNext > 0 && idx < rows.length - 1) {
+        carryLabel.textContent = `(Carryover to EMI ${idx + 2}: +₹${carryoverToNext.toLocaleString()})`;
+      } else if (carryoverFromPrev > 0) {
+        carryLabel.textContent = `(Includes +₹${carryoverFromPrev.toLocaleString()} carried from EMI ${idx})`;
+      } else {
+        carryLabel.textContent = "";
+      }
+
+      // Pass carryover to the next row iteration
+      carryoverFromPrev = carryoverToNext;
+    });
+  };
+
+  // Quick helper: Paid Late with Penalty Prompt
+  window.quickLatePay = async (recId, instIdx) => {
+    const penaltyInput = prompt("Enter Late Penalty Fee Amount (₹):", "500");
+    if (penaltyInput === null) return;
+    const penaltyFee = parseFloat(penaltyInput) || 0;
+
+    const rows = document.querySelectorAll(".modal-inst-row");
+    if (rows && rows[instIdx]) {
+      const penaltyField = rows[instIdx].querySelector(".modal-inst-penalty");
+      const statusField = rows[instIdx].querySelector(".modal-inst-st");
+      if (penaltyField) penaltyField.value = penaltyFee;
+      if (statusField) statusField.value = "Paid Late";
+      recalculateModalSchedule();
+    }
+  };
+
+  // Quick helper: Partial Payment with automatic Carry Over to Next EMI
+  window.quickPartialPay = async (recId, instIdx) => {
+    const rows = document.querySelectorAll(".modal-inst-row");
+    if (!rows || !rows[instIdx]) return;
+
+    const currentEmiInput = rows[instIdx].querySelector(".modal-inst-amt");
+    const currentEmiAmount = parseFloat(currentEmiInput.value) || 0;
+
+    const paidInputPrompt = prompt(`EMI ${instIdx + 1} Amount is ₹${currentEmiAmount.toLocaleString()}.\nEnter Partial Amount Paid by Customer (₹):`, `${Math.round(currentEmiAmount / 2)}`);
+    if (paidInputPrompt === null) return;
+
+    const partialPaid = parseFloat(paidInputPrompt) || 0;
+
+    const paidField = rows[instIdx].querySelector(".modal-inst-paid");
+    const statusField = rows[instIdx].querySelector(".modal-inst-st");
+    if (paidField) paidField.value = partialPaid;
+    if (statusField) statusField.value = "Partially Paid";
+
+    recalculateModalSchedule();
+  };
+
+  // Save Installment Schedule directly from modal
+  window.saveModalSchedule = async (recId) => {
+    const records = await window.DB_Adapter.getFinanceRecords();
+    const rec = records.find(r => r.id === recId);
+    if (!rec || !rec.installments) return;
+
+    // Trigger dynamic recalculation first to ensure all carryovers across all EMIs are computed
+    recalculateModalSchedule();
+
+    const dueInputs = document.querySelectorAll(".modal-inst-due");
+    const amtInputs = document.querySelectorAll(".modal-inst-amt");
+    const paidInputs = document.querySelectorAll(".modal-inst-paid");
+    const penaltyInputs = document.querySelectorAll(".modal-inst-penalty");
+    const stInputs = document.querySelectorAll(".modal-inst-st");
+
+    dueInputs.forEach((input, idx) => {
+      if (rec.installments[idx]) {
+        const inst = rec.installments[idx];
+        inst.dueDate = input.value;
+
+        const baseAmt = parseFloat(amtInputs[idx].getAttribute("data-base-amount")) || inst.baseAmount || inst.amount;
+        inst.baseAmount = baseAmt;
+        inst.amount = parseFloat(amtInputs[idx].value) || 0;
+
+        const paidVal = parseFloat(paidInputs[idx].value) || 0;
+        const penaltyVal = parseFloat(penaltyInputs[idx].value) || 0;
+        const stVal = stInputs[idx].value;
+
+        inst.penaltyAmount = penaltyVal;
+        inst.paidAmount = paidVal;
+
+        if (stVal === "Paid") {
+          inst.status = "Paid";
+          inst.isLate = false;
+          inst.remainingBalance = 0;
+          if (!inst.paidDate) inst.paidDate = todayStr;
+        } else if (stVal === "Paid Late") {
+          inst.status = "Paid";
+          inst.isLate = true;
+          inst.remainingBalance = 0;
+          if (!inst.paidDate) inst.paidDate = todayStr;
+        } else if (stVal === "Partially Paid") {
+          inst.status = "Partially Paid";
+          inst.remainingBalance = Math.max(0, inst.amount - paidVal);
+          if (!inst.paidDate) inst.paidDate = todayStr;
+        } else {
+          inst.status = "Pending";
+          inst.isLate = false;
+          inst.remainingBalance = inst.amount;
+        }
+      }
+    });
+
+    // Re-check completed status
+    const allPaid = rec.installments.every(i => i.status === "Paid");
+    rec.status = allPaid ? "Completed" : "Active";
+
+    await window.DB_Adapter.saveFinanceRecord(rec);
+
+    await window.DB_Adapter.addLog({
+      user: AuthManager.currentUser?.name || "Admin",
+      username: AuthManager.currentUser?.username || "admin",
+      role: "Admin",
+      action: "Finance Schedule Edit",
+      details: `Updated installment schedule & payment status for "${rec.customerName}" [${rec.loanNumber||''}]`
+    });
+
+    App.showToast(`✅ Installment schedule & payments saved for ${rec.customerName}!`);
+    App.closeModal("installment-modal");
+    renderFinanceRecords();
+  };
+
+  // ==============================
+  // PRINT FORM RENDERER
+  // ==============================
+  document.getElementById("print-record-select").addEventListener("change", async () => {
+    const recId = document.getElementById("print-record-select").value;
+    const container = document.getElementById("print-form-container");
+
+    if (!recId) {
+      container.style.display = "none";
+      return;
+    }
+
+    const records = await window.DB_Adapter.getFinanceRecords();
+    const rec = records.find(r => r.id === recId);
+    if (!rec) return;
+
+    const totalInstallmentsCount = rec.numberOfInstallments || (rec.installments ? rec.installments.length : 6);
+    const purDateFormatted = formatDDMMYYYY(rec.purchaseDate);
+
+    let installmentRows = "";
+    for (let i = 0; i < totalInstallmentsCount; i++) {
+      const inst = rec.installments && rec.installments[i] ? rec.installments[i] : null;
+      const statusText = inst ? (inst.status === "Paid" ? (inst.isLate ? "LATE" : "ON TIME") : "PENDING") : "";
+      installmentRows += `
+        <tr>
+          <td style="font-weight:700;">INSTALLMENT ${i+1} DATE & AMOUNT:</td>
+          <td>${inst ? formatDDMMYYYY(inst.dueDate) : '.............................'} — ₹${inst ? inst.amount.toLocaleString() : '...............'}</td>
+          <td style="font-weight:700;">${statusText}</td>
+        </tr>
+      `;
+    }
+
+    container.innerHTML = `
+      <div class="print-form-wrapper" style="font-family: 'Inter', 'Segoe UI', Arial, sans-serif; padding:16px 20px; border:2px solid #000; border-radius:6px; background:#fff; color:#000; max-width:850px; margin:0 auto; box-shadow:none;">
+        
+        <!-- Header / Store Letterhead -->
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px double #000; padding-bottom:10px; margin-bottom:10px;">
+          <div>
+            <h1 style="margin:0; font-size:24px; font-weight:900; letter-spacing:1px; color:#000;">MOBILE HUB</h1>
+            <div style="font-size:11px; font-weight:700; color:#333; margin-top:1px;">MODINAGAR — SMARTPHONE FINANCE AGREEMENT</div>
+            <div style="font-size:10px; color:#555;">Contact / UPI: 8439588304 (AYUSH JINDAL)</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; font-weight:800; background:#000; color:#fff; padding:3px 8px; border-radius:4px; display:inline-block;">
+              AGREEMENT / LOAN #: ${rec.loanNumber || 'N/A'}
+            </div>
+            <div style="font-size:10.5px; font-weight:700; margin-top:4px;">DATE: ${purDateFormatted}</div>
+          </div>
+        </div>
+
+        <!-- Section 1: Customer Identification -->
+        <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; background:#f1f5f9; padding:3px 8px; border:1px solid #000; border-bottom:none;">
+          1. CUSTOMER & GUARANTOR DETAILS
+        </div>
+        <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:10px; border:1px solid #000;">
+          <tr>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:700; width:22%; background:#f8fafc;">CUSTOMER NAME:</td>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:800;" colspan="3">${rec.customerName.toUpperCase()}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:700; background:#f8fafc;">MOBILE NUMBER:</td>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:700;">${rec.mobileNumber}</td>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:700; width:20%; background:#f8fafc;">AADHAR NUMBER:</td>
+            <td style="padding:4px 8px; border:1px solid #000;">${rec.aadharNumber || 'N/A'}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:700; background:#f8fafc;">COMPLETE ADDRESS:</td>
+            <td style="padding:4px 8px; border:1px solid #000;" colspan="3">${rec.address} ${rec.landmark ? '(Near ' + rec.landmark + ')' : ''} ${rec.pincode ? '- ' + rec.pincode : ''}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:700; background:#f8fafc;">PAN / GOVT ID:</td>
+            <td style="padding:4px 8px; border:1px solid #000;">${rec.panOrOtherId || 'N/A'}</td>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:700; background:#f8fafc;">REFERENCE PERSON:</td>
+            <td style="padding:4px 8px; border:1px solid #000;">${rec.referencePerson || 'N/A'} ${rec.referencePhone ? '(' + rec.referencePhone + ')' : ''}</td>
+          </tr>
+        </table>
+
+        <!-- Section 2: Device & Financial Breakdown -->
+        <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; background:#f1f5f9; padding:3px 8px; border:1px solid #000; border-bottom:none;">
+          2. DEVICE SPECIFICATION & FINANCIAL BREAKDOWN
+        </div>
+        <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:10px; border:1px solid #000;">
+          <tr>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:700; width:22%; background:#f8fafc;">BRAND & MODEL:</td>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:800;">${rec.brand} ${rec.model} ${rec.variant ? '(' + rec.variant + ')' : ''}</td>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:700; width:20%; background:#f8fafc;">IMEI NUMBER:</td>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:800;">${rec.imei || 'N/A'}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:700; background:#f8fafc;">DEVICE PRICE:</td>
+            <td style="padding:4px 8px; border:1px solid #000;">₹${(rec.amount||0).toLocaleString()}</td>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:700; background:#f8fafc;">OTHER CHARGES:</td>
+            <td style="padding:4px 8px; border:1px solid #000;">₹${(rec.otherCharges||0).toLocaleString()}</td>
+          </tr>
+          <tr style="background:#f8fafc;">
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:800;">TOTAL AGREEMENT COST:</td>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:900; font-size:13px;">₹${(rec.totalAmount||0).toLocaleString()}</td>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:800;">DOWN PAYMENT PAID:</td>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:900; font-size:13px;">₹${(rec.downPayment||0).toLocaleString()}</td>
+          </tr>
+          <tr>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:800; background:#fee2e2;">BALANCE EMI DUE:</td>
+            <td style="padding:4px 8px; border:1px solid #000; font-weight:900; font-size:13px; color:#dc2626;" colspan="3">₹${(rec.amountAfterDown||0).toLocaleString()} (in ${rec.numberOfInstallments} Installment${rec.numberOfInstallments > 1 ? 's' : ''})</td>
+          </tr>
+        </table>
+
+        <!-- Section 3: Installment Repayment Schedule -->
+        <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.5px; background:#f1f5f9; padding:3px 8px; border:1px solid #000; border-bottom:none;">
+          3. INSTALLMENT REPAYMENT SCHEDULE (DD/MM/YYYY)
+        </div>
+        <table style="width:100%; border-collapse:collapse; font-size:11px; margin-bottom:10px; border:1px solid #000;">
+          <thead>
+            <tr style="background:#e2e8f0;">
+              <th style="padding:4px 8px; border:1px solid #000; text-align:center; width:18%;">EMI #</th>
+              <th style="padding:4px 8px; border:1px solid #000; text-align:center; width:34%;">DUE DATE (DD/MM/YYYY)</th>
+              <th style="padding:4px 8px; border:1px solid #000; text-align:center; width:24%;">AMOUNT (₹)</th>
+              <th style="padding:4px 8px; border:1px solid #000; text-align:center; width:24%;">STATUS</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(() => {
+              let rows = "";
+              for (let i = 0; i < totalInstallmentsCount; i++) {
+                const inst = rec.installments && rec.installments[i] ? rec.installments[i] : null;
+                const statusText = inst ? (inst.status === "Paid" ? (inst.isLate ? "PAID LATE" : "PAID (FULL)") : inst.status.toUpperCase()) : "PENDING";
+                rows += `
+                  <tr>
+                    <td style="padding:4px 8px; border:1px solid #000; text-align:center; font-weight:800;">INSTALLMENT ${i+1}</td>
+                    <td style="padding:4px 8px; border:1px solid #000; text-align:center; font-weight:700;">${inst ? formatDDMMYYYY(inst.dueDate) : '...................'}</td>
+                    <td style="padding:4px 8px; border:1px solid #000; text-align:center; font-weight:800;">₹${inst ? inst.amount.toLocaleString() : '..........'}</td>
+                    <td style="padding:4px 8px; border:1px solid #000; text-align:center; font-weight:700;">${statusText}</td>
+                  </tr>
+                `;
+              }
+              return rows;
+            })()}
+          </tbody>
+        </table>
+
+        <!-- Terms & Penalty Notice -->
+        <div style="border:1px solid #000; padding:6px 10px; font-size:9.5px; line-height:1.5; margin-bottom:8px; background:#fafafa;">
+          <strong style="font-size:10px; text-decoration:underline;">IMPORTANT STORE POLICY & LATE PAYMENT TERMS:</strong><br/>
+          • <strong>LATE FEE:</strong> INR 500 late penalty fee will be imposed for payments completed after the due installment date.<br/>
+          • <strong>REMOTE LOCKING:</strong> If an installment remains unpaid for 3 days past due date, the device will be remotely locked. INR 500 will be charged for unlocking.<br/>
+          • <strong>TAMPERING WARNING:</strong> Factory resetting, unlocking attempts, or software tampering may permanently lock the device.
+        </div>
+
+        <!-- Customer Declaration -->
+        <div style="border:1px solid #000; padding:6px 10px; font-size:9.5px; line-height:1.4; margin-bottom:14px;">
+          <strong>CUSTOMER UNDERTAKING & DECLARATION:</strong><br/>
+          I hereby declare that all information furnished above is true and correct. I undertake full responsibility to complete all EMI payments on or before the due dates. Until all installments are fully cleared, the above product remains the sole property of <strong>MOBILE HUB</strong>. In case of default, Mobile Hub reserves all rights to repossess the device without prior notice.
+        </div>
+
+        <!-- Signatures Row -->
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; padding-top:8px; font-size:11px;">
+          <div style="text-align:center; width:40%;">
+            <div style="border-bottom:1px solid #000; margin-bottom:4px; height:24px;"></div>
+            <strong>CUSTOMER SIGNATURE</strong>
+          </div>
+          <div style="text-align:center; width:40%;">
+            <div style="border-bottom:1px solid #000; margin-bottom:4px; height:24px;"></div>
+            <strong>AUTHORIZED STAMP & SIGNATURE</strong><br/>
+            <span style="font-size:9px; color:#555;">(Mobile Hub, Modinagar)</span>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; font-size:9.5px; text-align:center; border-top:1px solid #ccc; padding-top:6px; color:#666;">
+          Thank you for choosing Mobile Hub, Modinagar! UPI Payment Number: 8439588304 (AYUSH JINDAL)
+        </div>
+
+      </div>
+    `;
+
+    container.style.display = "block";
+  });
+
+  // ==============================
+  // TAB SWITCHER
+  // ==============================
+  const tabAdd = document.getElementById("tab-btn-add");
+  const tabRecords = document.getElementById("tab-btn-records");
+  const tabPrint = document.getElementById("tab-btn-print");
+
+  const secAdd = document.getElementById("section-add");
+  const secRecords = document.getElementById("section-records");
+  const secPrint = document.getElementById("section-print");
+
+  const setActiveTab = (btn, sec) => {
+    [tabAdd, tabRecords, tabPrint].forEach(b => b.className = "btn btn-secondary");
+    [secAdd, secRecords, secPrint].forEach(s => s.style.display = "none");
+    btn.className = "btn btn-primary";
+    sec.style.display = "block";
+  };
+
+  tabAdd.addEventListener("click", () => setActiveTab(tabAdd, secAdd));
+  tabRecords.addEventListener("click", () => {
+    setActiveTab(tabRecords, secRecords);
+    renderFinanceRecords();
+  });
+  tabPrint.addEventListener("click", () => {
+    setActiveTab(tabPrint, secPrint);
+    renderFinanceRecords();
+  });
+
+  // Initial load with feedback
+  App.renderLoadingState("finance-records-tbody", "Loading Finance & EMI Records...");
+  await renderFinanceRecords();
+
+  const refreshFinanceData = async () => {
+    await renderFinanceRecords();
+  };
+
+  // Realtime Database Auto-Refresh Listener
+  if (window.DB_Adapter?.subscribe) {
+    window.DB_Adapter.subscribe('finance_records', refreshFinanceData);
+  }
+
+  // Window Focus / Visibility Auto-Refresh
+  window.addEventListener("focus", refreshFinanceData);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshFinanceData();
+  });
+});
+</script>
+</body>
+</html>

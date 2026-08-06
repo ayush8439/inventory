@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard | Mobile Hub, Modinagar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+  <script src="inventory.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">📱</div>
+      <div class="logo-text" style="font-size:16px;">Mobile <span>Hub</span>, Modinagar</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item active"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+      <a href="inventory.html" class="nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+      <a href="add-device.html" class="nav-item"><i class="ri-add-circle-line"></i> Add Device & Sales</a>
+      <a href="customers.html" class="nav-item"><i class="ri-user-shared-line"></i> Customer Management</a>
+      <a href="invoice.html" class="nav-item"><i class="ri-file-paper-2-line"></i> Tax Invoice Generator</a>
+      <a href="gps-attendance.html" class="nav-item"><i class="ri-map-pin-user-line"></i> GPS Attendance</a>
+      <a href="staff-attendance.html" class="nav-item"><i class="ri-calendar-check-line"></i> My Attendance</a>
+      <a href="staff-payroll.html" class="nav-item admin-only"><i class="ri-user-star-line"></i> Attendance & Payroll</a>
+      <a href="finance.html" class="nav-item"><i class="ri-bank-card-line"></i> Finance & EMI</a>
+      <a href="activity.html" class="nav-item admin-only"><i class="ri-history-line"></i> Activity Logs</a>
+      <a href="settings.html" class="nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="avatar"><i class="ri-user-3-line"></i></div>
+        <div class="user-info">
+          <div class="user-name">Loading...</div>
+          <div class="user-role">USER</div>
+        </div>
+        <button onclick="AuthManager.logout()" class="icon-btn" title="Logout" style="width:32px; height:32px;"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Sticky Header -->
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menu-toggle-btn"><i class="ri-menu-line"></i></button>
+        <h1 class="page-title" id="dash-page-title">Dashboard</h1>
+      </div>
+      <div class="header-actions">
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content">
+
+      <!-- Welcome Banner Personalised with Staff Name -->
+      <div class="glass-card" style="margin-bottom:24px; background: linear-gradient(135deg, rgba(79, 70, 229, 0.2) 0%, rgba(16, 185, 129, 0.15) 100%);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+          <div>
+            <h2 style="font-family:var(--font-heading); font-size:22px; font-weight:800;" id="welcome-heading">
+              WELCOME BACK
+            </h2>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:4px;">
+              Mobile Hub, Modinagar — Live Retail Inventory & Operations Panel.
+            </p>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <a href="add-device.html" class="btn btn-primary btn-sm"><i class="ri-add-line"></i> Add New Device</a>
+            <a href="add-device.html?mode=sale" class="btn btn-secondary btn-sm"><i class="ri-shopping-cart-2-line"></i> Daily Sales Entry</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metrics Cards Grid -->
+      <div class="metrics-grid" style="margin-bottom:24px;">
+        
+        <!-- Available Stock Card (Both Roles) -->
+        <div class="glass-card metric-card">
+          <div class="metric-icon" style="background:rgba(16, 185, 129, 0.15); color:#10b981;">
+            <i class="ri-checkbox-circle-line"></i>
+          </div>
+          <div class="metric-info">
+            <div class="metric-value" id="metric-available-stock">0</div>
+            <div class="metric-label">Available Stock Quantity</div>
+          </div>
+        </div>
+
+        <!-- Low Stock Alert Card (Admin Only) -->
+        <div class="glass-card metric-card admin-only">
+          <div class="metric-icon" style="background:rgba(245, 158, 11, 0.15); color:#f59e0b;">
+            <i class="ri-alert-line"></i>
+          </div>
+          <div class="metric-info">
+            <div class="metric-value" id="metric-low-stock">0</div>
+            <div class="metric-label">Low Stock Variants (&lt; 2 units)</div>
+          </div>
+        </div>
+
+        <!-- Total Brands Card (Admin Only) -->
+        <div class="glass-card metric-card admin-only">
+          <div class="metric-icon" style="background:rgba(59, 130, 246, 0.15); color:#3b82f6;">
+            <i class="ri-price-tag-3-line"></i>
+          </div>
+          <div class="metric-info">
+            <div class="metric-value" id="metric-brands-count">0</div>
+            <div class="metric-label">Active Brands</div>
+          </div>
+        </div>
+
+        <!-- Total Models Card (Admin Only) -->
+        <div class="glass-card metric-card admin-only">
+          <div class="metric-icon" style="background:rgba(236, 72, 153, 0.15); color:#ec4899;">
+            <i class="ri-cellphone-line"></i>
+          </div>
+          <div class="metric-info">
+            <div class="metric-value" id="metric-models-count">0</div>
+            <div class="metric-label">Distinct Phone Models</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Content Grid: Low Stock Alerts & Recent Entries -->
+      <div class="grid-2">
+        
+        <!-- Low Stock Alerts Panel (Admin Only) -->
+        <div class="glass-card admin-only">
+          <div class="section-header">
+            <div class="section-title">
+              <i class="ri-error-warning-line" style="color:#f59e0b;"></i> Low Stock Variant Alert (&lt; 2 Units)
+            </div>
+            <a href="inventory.html" class="btn btn-secondary btn-sm" style="font-size:11px;">View All</a>
+          </div>
+          <div id="low-stock-list">
+            <!-- Dynamically Rendered -->
+          </div>
+        </div>
+
+        <!-- Recently Added Inventory -->
+        <div class="glass-card">
+          <div class="section-header">
+            <div class="section-title">
+              <i class="ri-time-line" style="color:var(--primary);"></i> Recently Added Inventory
+            </div>
+            <a href="inventory.html" class="btn btn-secondary btn-sm" style="font-size:11px;">Browse Catalog</a>
+          </div>
+          <div id="recent-entries-list" style="display:flex; flex-direction:column; gap:10px;">
+            <!-- Dynamically Rendered -->
+          </div>
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bottom-nav-item active"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+    <a href="inventory.html" class="bottom-nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+    <a href="add-device.html" class="bottom-nav-item"><i class="ri-add-circle-line"></i> Add</a>
+    <a href="staff-attendance.html" class="bottom-nav-item"><i class="ri-calendar-check-line"></i> Attendance</a>
+    <a href="staff-payroll.html" class="bottom-nav-item admin-only"><i class="ri-user-star-line"></i> Payroll</a>
+    <a href="finance.html" class="bottom-nav-item admin-only"><i class="ri-bank-card-line"></i> Finance</a>
+    <a href="activity.html" class="bottom-nav-item admin-only"><i class="ri-history-line"></i> Activity</a>
+    <a href="settings.html" class="bottom-nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+  </nav>
+
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    AuthManager.requireAuth();
+    const currentUser = AuthManager.currentUser;
+    App.highlightNav("dashboard.html");
+
+    if (window.initFirebaseSystem) {
+      await window.initFirebaseSystem();
+    }
+
+    const staffName = currentUser?.name || currentUser?.username || "User";
+
+    document.getElementById("dash-page-title").textContent = `${staffName}'s Dashboard`;
+    document.getElementById("welcome-heading").textContent = `WELCOME BACK, ${staffName.toUpperCase()}! 👋`;
+
+    await DashboardEngine.renderDashboard();
+
+    // Realtime Database Auto-Refresh Listener
+    if (window.DB_Adapter?.subscribe) {
+      window.DB_Adapter.subscribe('inventory', async () => {
+        await DashboardEngine.renderDashboard();
+      });
+    }
+
+    // Window Focus / Visibility Auto-Refresh
+    window.addEventListener("focus", () => DashboardEngine.renderDashboard());
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) DashboardEngine.renderDashboard();
+    });
+  });
+</script>
+</body>
+</html>

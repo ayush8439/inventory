@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mobile Hub, Modinagar | Public Inventory Catalog</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+  <script src="inventory.js"></script>
+  <script src="search.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+
+<div class="app-container" style="display:block;">
+
+  <!-- Public Header Navigation -->
+  <header class="header" style="position:sticky; top:0; z-index:100;">
+    <div class="header-left">
+      <div class="logo-icon" style="width:38px; height:38px; font-size:18px;">📱</div>
+      <div class="logo-text" style="font-size:17px;">Mobile <span>Hub</span>, Modinagar</div>
+    </div>
+    
+    <div class="header-actions">
+      <button class="icon-btn" onclick="App.setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark')" title="Toggle Theme">
+        <i class="ri-contrast-2-line"></i>
+      </button>
+      <a href="login.html" class="btn btn-primary btn-sm" style="padding:8px 16px;">
+        <i class="ri-login-box-line"></i> Staff / Admin Sign In
+      </a>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section style="background: linear-gradient(135deg, rgba(79, 70, 229, 0.15) 0%, rgba(236, 72, 153, 0.1) 100%); padding: 36px 24px; text-align:center; border-bottom:1px solid var(--border-color);">
+    <h1 style="font-family:var(--font-heading); font-size:28px; font-weight:800; margin-bottom:8px;">
+      Mobile Hub, Modinagar — Retail Inventory Catalog
+    </h1>
+    <p style="font-size:14px; color:var(--text-muted); max-width:600px; margin:0 auto 16px;">
+      Explore available smartphone stock, live availability, specifications, and QR codes in real-time.
+    </p>
+  </section>
+
+  <!-- Main Content Area -->
+  <main class="content" style="max-width:1300px; margin:0 auto; padding:24px 16px 100px;">
+
+    <!-- Filter & Search Bar -->
+    <div class="glass-card filter-bar" style="margin-bottom:24px;">
+      <div class="search-box">
+        <i class="ri-search-line"></i>
+        <input type="text" id="public-search-input" class="search-input" placeholder="Search by Brand, Model, Variant, Color, IMEI..." />
+      </div>
+
+      <div class="filter-chips">
+        <select id="filter-brand" class="chip-select"></select>
+        <select id="filter-color" class="chip-select"></select>
+        <select id="filter-status" class="chip-select"></select>
+        
+        <select id="filter-sort" class="chip-select">
+          <option value="newest">Sort: Newest First</option>
+          <option value="oldest">Sort: Oldest First</option>
+          <option value="brand_asc">Sort: Brand A-Z</option>
+        </select>
+
+        <button id="reset-filters-btn" class="chip-btn" style="color:#ef4444;"><i class="ri-refresh-line"></i> Reset</button>
+      </div>
+    </div>
+
+    <!-- Public Grid Cards Catalog -->
+    <div id="public-catalog-grid" class="metrics-grid" style="grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:18px;">
+      <!-- Dynamically Rendered -->
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination" style="margin-top:24px; border-radius:var(--radius-lg); background:var(--card-bg);">
+      <div style="font-size:13px; color:var(--text-muted);" id="pagination-info">Showing 0-0 of 0 items</div>
+      <div class="page-numbers" id="pagination-controls">
+        <!-- Dynamically Rendered -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Mobile Floating Login Button -->
+  <a href="login.html" class="fab" title="Sign In" style="text-decoration:none;">
+    <i class="ri-login-circle-line"></i>
+  </a>
+
+</div>
+
+<!-- MODAL: PUBLIC QR / CODE VIEWER -->
+<div class="modal-overlay" id="qr-modal">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-header">
+      <h3 class="modal-title">Inventory Barcode / QR</h3>
+      <button class="icon-btn modal-close-btn"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body text-center" style="text-align:center;">
+      <div id="qr-device-name" style="font-weight:700; font-size:16px;">Device Name</div>
+      <div id="qr-device-imei" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">IMEI: N/A</div>
+      <div class="qr-container">
+        <canvas id="qr-canvas"></canvas>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-close-btn">Close</button>
+      <button class="btn btn-primary" onclick="window.print()"><i class="ri-printer-line"></i> Print Code</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    App.initTheme();
+    App.initNetworkMonitor();
+
+    const allItems = await InventoryEngine.loadItems();
+    SearchEngine.populateFilterOptions(allItems);
+
+    const renderCatalog = () => {
+      const filteredModelGroups = SearchEngine.filterItems(allItems);
+      const { items, totalItems, totalPages, currentPage } = SearchEngine.getPaginatedItems(filteredModelGroups);
+
+      const catalogGrid = document.getElementById("public-catalog-grid");
+      const paginationInfo = document.getElementById("pagination-info");
+      const paginationControls = document.getElementById("pagination-controls");
+
+      const start = totalItems === 0 ? 0 : (currentPage - 1) * SearchEngine.itemsPerPage + 1;
+      const end = Math.min(currentPage * SearchEngine.itemsPerPage, totalItems);
+      paginationInfo.textContent = `Showing ${start}-${end} of ${totalItems} consolidated device models`;
+
+      paginationControls.innerHTML = "";
+      for (let i = 1; i <= totalPages; i++) {
+        const btn = document.createElement("button");
+        btn.className = `page-num ${i === currentPage ? 'active' : ''}`;
+        btn.textContent = i;
+        btn.onclick = () => { SearchEngine.currentPage = i; renderCatalog(); };
+        paginationControls.appendChild(btn);
+      }
+
+      if (items.length === 0) {
+        catalogGrid.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1; padding:60px 20px;">
+            <i class="ri-search-eye-line empty-icon"></i>
+            <p style="font-size:16px; font-weight:600;">No devices match your search query.</p>
+            <p style="font-size:13px;">Try resetting your search filter options.</p>
+          </div>`;
+        return;
+      }
+
+      // Render Cards with Separate Variant & Color Dropdowns
+      catalogGrid.innerHTML = items.map((modelGroup, idx) => {
+        const firstOpt = modelGroup.options[0];
+
+        return `
+          <div class="glass-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;" id="pub-card-${idx}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <span style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; color:var(--primary);">${modelGroup.brand}</span>
+                <h3 style="font-family:var(--font-heading); font-size:18px; font-weight:700; margin-top:2px;">${modelGroup.model}</h3>
+              </div>
+              <span class="badge badge-${(modelGroup.status || 'available').toLowerCase()}" id="pub-status-${idx}">${modelGroup.status}</span>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div>
+                <label style="font-size:11px; font-weight:600; color:var(--text-muted);">Variant:</label>
+                <select class="chip-select" style="width:100%; margin-top:2px;" id="pub-var-sel-${idx}" onchange="updatePublicCardSelections(${idx})">
+                  <option value="all">All Variants</option>
+                  ${modelGroup.variantsList.map(v => `<option value="${v}">${v}</option>`).join("")}
+                </select>
+              </div>
+
+              <div>
+                <label style="font-size:11px; font-weight:600; color:var(--text-muted);">Color:</label>
+                <select class="chip-select" style="width:100%; margin-top:2px;" id="pub-col-sel-${idx}" onchange="updatePublicCardSelections(${idx})">
+                  <option value="all">All Colors</option>
+                  ${modelGroup.colorsList.map(c => `<option value="${c}">${c}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px dashed var(--border-color); margin-top:auto;">
+              <div>
+                <div style="font-size:11px; color:var(--text-muted);">Stock Count</div>
+                <div style="font-size:16px; font-weight:800; color:var(--primary);" id="pub-stock-${idx}">${modelGroup.totalStockQuantity} Units</div>
+              </div>
+              <div style="display:flex; gap:6px;" id="pub-actions-${idx}">
+                <button class="action-btn" onclick="openPublicQRModal('${firstOpt.id}')" title="Scan QR"><i class="ri-qr-code-line"></i></button>
+                <button class="action-btn" onclick="App.copyItemDetails(${JSON.stringify(firstOpt).replace(/"/g, '&quot;')})" title="Share Details"><i class="ri-share-line"></i></button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      window.updatePublicCardSelections = (cardIdx) => {
+        const modelGroup = items[cardIdx];
+        if (!modelGroup) return;
+
+        const selVar = document.getElementById(`pub-var-sel-${cardIdx}`).value;
+        const selCol = document.getElementById(`pub-col-sel-${cardIdx}`).value;
+
+        const stockDiv = document.getElementById(`pub-stock-${cardIdx}`);
+        const statusSpan = document.getElementById(`pub-status-${cardIdx}`);
+        const actionsDiv = document.getElementById(`pub-actions-${cardIdx}`);
+
+        let matchingOptions = modelGroup.options;
+        if (selVar !== "all") {
+          matchingOptions = matchingOptions.filter(o => o.variant === selVar);
+        }
+        if (selCol !== "all") {
+          matchingOptions = matchingOptions.filter(o => o.color === selCol);
+        }
+
+        const totalStock = matchingOptions.reduce((sum, o) => sum + o.stockQuantity, 0);
+        const firstMatch = matchingOptions[0] || modelGroup.options[0];
+
+        stockDiv.textContent = `${totalStock} Units`;
+        statusSpan.className = `badge badge-${(firstMatch.status || 'available').toLowerCase()}`;
+        statusSpan.textContent = firstMatch.status;
+
+        actionsDiv.innerHTML = `
+          <button class="action-btn" onclick="openPublicQRModal('${firstMatch.id}')" title="Scan QR"><i class="ri-qr-code-line"></i></button>
+          <button class="action-btn" onclick="App.copyItemDetails(${JSON.stringify(firstMatch).replace(/"/g, '&quot;')})" title="Share Details"><i class="ri-share-line"></i></button>
+        `;
+      };
+    };
+
+    document.getElementById("public-search-input").addEventListener("input", (e) => {
+      SearchEngine.activeSearchQuery = e.target.value;
+      SearchEngine.currentPage = 1;
+      renderCatalog();
+    });
+
+    const bindFilterSelect = (id, filterKey) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("change", (e) => {
+          SearchEngine.activeFilters[filterKey] = e.target.value;
+          SearchEngine.currentPage = 1;
+          renderCatalog();
+        });
+      }
+    };
+
+    bindFilterSelect("filter-brand", "brand");
+    bindFilterSelect("filter-color", "color");
+    bindFilterSelect("filter-status", "status");
+
+    document.getElementById("filter-sort").addEventListener("change", (e) => {
+      SearchEngine.sortBy = e.target.value;
+      renderCatalog();
+    });
+
+    document.getElementById("reset-filters-btn").addEventListener("click", () => {
+      document.getElementById("public-search-input").value = "";
+      SearchEngine.activeSearchQuery = "";
+      SearchEngine.activeFilters = { brand: "", color: "", status: "", stockAvailability: "" };
+      SearchEngine.populateFilterOptions(allItems);
+      SearchEngine.currentPage = 1;
+      renderCatalog();
+    });
+
+    window.openPublicQRModal = (id) => {
+      const item = allItems.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById("qr-device-name").textContent = `${item.brand} ${item.model} (${item.variant})`;
+      document.getElementById("qr-device-imei").textContent = `IMEI: ${item.imei || 'N/A'}`;
+      const canvas = document.getElementById("qr-canvas");
+      InventoryEngine.generateQRCanvas(`INV:${item.id}|${item.brand}|${item.model}|${item.imei || ''}`, canvas);
+      App.openModal("qr-modal");
+    };
+
+    renderCatalog();
+  });
+</script>
+</body>
+</html>

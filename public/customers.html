@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Management & Credit Ledger | Mobile Hub, Modinagar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">📱</div>
+      <div class="logo-text" style="font-size:16px;">Mobile <span>Hub</span>, Modinagar</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+      <a href="inventory.html" class="nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+      <a href="add-device.html" class="nav-item"><i class="ri-add-circle-line"></i> Add Device & Sales</a>
+      <a href="customers.html" class="nav-item active"><i class="ri-user-shared-line"></i> Customer Management</a>
+      <a href="invoice.html" class="nav-item"><i class="ri-file-paper-2-line"></i> Tax Invoice Generator</a>
+      <a href="gps-attendance.html" class="nav-item"><i class="ri-map-pin-user-line"></i> GPS Attendance</a>
+      <a href="staff-attendance.html" class="nav-item"><i class="ri-calendar-check-line"></i> My Attendance</a>
+      <a href="staff-payroll.html" class="nav-item admin-only"><i class="ri-user-star-line"></i> Attendance & Payroll</a>
+      <a href="finance.html" class="nav-item"><i class="ri-bank-card-line"></i> Finance & EMI</a>
+      <a href="activity.html" class="nav-item admin-only"><i class="ri-history-line"></i> Activity Logs</a>
+      <a href="settings.html" class="nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="avatar"><i class="ri-user-3-line"></i></div>
+        <div class="user-info">
+          <div class="user-name">Loading...</div>
+          <div class="user-role">USER</div>
+        </div>
+        <button onclick="AuthManager.logout()" class="icon-btn" title="Logout" style="width:32px; height:32px;"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Sticky Header -->
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menu-toggle-btn"><i class="ri-menu-line"></i></button>
+        <h1 class="page-title"><i class="ri-user-shared-line" style="color:var(--primary);"></i> Customer Management & Credit System</h1>
+      </div>
+      <div class="header-actions">
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content">
+
+      <!-- Navigation Tab Switcher -->
+      <div style="display:flex; flex-wrap:wrap; gap:10px; max-width:1100px; margin:0 auto 20px;">
+        <button class="btn btn-primary" id="tab-btn-db" style="flex:1; min-width:220px;">
+          <i class="ri-contacts-book-line"></i> Customer Database
+        </button>
+        <button class="btn btn-secondary" id="tab-btn-credit" style="flex:1; min-width:220px;">
+          <i class="ri-hand-coin-line"></i> Customer Credit & Partial Payments
+        </button>
+      </div>
+
+      <!-- ============================================ -->
+      <!-- SECTION 1: CUSTOMER DATABASE -->
+      <!-- ============================================ -->
+      <div class="glass-card" id="section-db" style="max-width:1100px; margin:0 auto;">
+        
+        <!-- Summary Metric Cards -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:24px;">
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(79, 70, 229, 0.15); color:var(--primary);"><i class="ri-group-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="metric-total-cust">0</div>
+              <div class="metric-label">Total Customers</div>
+            </div>
+          </div>
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(245, 158, 11, 0.15); color:#f59e0b;"><i class="ri-hand-coin-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="metric-credit-cust">0</div>
+              <div class="metric-label">Active Credit Accounts</div>
+            </div>
+          </div>
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(239, 68, 68, 0.15); color:#ef4444;"><i class="ri-money-rupee-circle-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="metric-total-credit">₹0</div>
+              <div class="metric-label">Total Credit Outstanding</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header" style="margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+          <div>
+            <div class="section-title"><i class="ri-user-search-line" style="color:var(--primary);"></i> Master Customer Directory</div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">Search saved customer database records, contact profiles, and credit status.</p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="cust-search-input" class="form-control" placeholder="Search by name, mobile, product..." style="width:250px; font-size:12px;" />
+            <button class="btn btn-primary" id="btn-add-customer" onclick="window.openAddCustomerModal && window.openAddCustomerModal()"><i class="ri-user-add-line"></i> Add New Customer</button>
+          </div>
+        </div>
+
+        <div id="customer-list-container" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:16px;">
+          <!-- Dynamically Rendered -->
+        </div>
+
+      </div>
+
+      <!-- ============================================ -->
+      <!-- SECTION 2: CUSTOMER CREDIT & PARTIAL PAYMENTS -->
+      <!-- ============================================ -->
+      <div class="glass-card" id="section-credit" style="max-width:1100px; margin:0 auto; display:none;">
+        
+        <!-- Summary Metric Cards for Credit Ledger -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:24px;">
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(239, 68, 68, 0.15); color:#ef4444;"><i class="ri-hand-coin-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="cred-metric-total-due">₹0</div>
+              <div class="metric-label">Total Outstanding Due</div>
+            </div>
+          </div>
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(16, 185, 129, 0.15); color:#10b981;"><i class="ri-checkbox-circle-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="cred-metric-collected">₹0</div>
+              <div class="metric-label">Payments Collected</div>
+            </div>
+          </div>
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(79, 70, 229, 0.15); color:var(--primary);"><i class="ri-money-rupee-circle-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="cred-metric-total-credit">₹0</div>
+              <div class="metric-label">Total Credit Sanctioned</div>
+            </div>
+          </div>
+          <div class="glass-card metric-card">
+            <div class="metric-icon" style="background:rgba(245, 158, 11, 0.15); color:#f59e0b;"><i class="ri-user-received-line"></i></div>
+            <div class="metric-info">
+              <div class="metric-value" id="cred-metric-active-accounts">0</div>
+              <div class="metric-label">Pending Credit Accounts</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header" style="margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+          <div>
+            <div class="section-title"><i class="ri-exchange-dollar-line" style="color:var(--primary);"></i> Customer Credit Ledger & Partial Payments</div>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">Track store credit sales, partial payments received, and remaining balance.</p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="credit-search-input" class="form-control" placeholder="Search credit by name, mobile, or amount..." style="width:280px; font-size:12px;" />
+            <button class="btn btn-primary" id="btn-add-credit" onclick="window.openAddCreditModal && window.openAddCreditModal()"><i class="ri-add-circle-line"></i> Record New Credit Account</button>
+          </div>
+        </div>
+
+        <div id="credit-list-container" style="display:flex; flex-direction:column; gap:16px;">
+          <!-- Dynamically Rendered -->
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bottom-nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+    <a href="inventory.html" class="bottom-nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+    <a href="add-device.html" class="bottom-nav-item"><i class="ri-add-circle-line"></i> Add</a>
+    <a href="customers.html" class="bottom-nav-item active"><i class="ri-user-shared-line"></i> Customers</a>
+    <a href="gps-attendance.html" class="bottom-nav-item"><i class="ri-map-pin-user-line"></i> GPS</a>
+    <a href="finance.html" class="bottom-nav-item"><i class="ri-bank-card-line"></i> Finance</a>
+    <a href="settings.html" class="bottom-nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+  </nav>
+
+</div>
+
+<!-- ============================================ -->
+<!-- MODAL 1: ADD / EDIT CUSTOMER DATABASE ENTRY -->
+<!-- ============================================ -->
+<div class="modal-overlay" id="cust-modal-overlay">
+  <div class="modal" style="max-width:550px; width:95%;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="cust-modal-title">Add New Customer Database Record</h3>
+      <button class="icon-btn modal-close-btn" onclick="App.closeModal('cust-modal-overlay')"><i class="ri-close-line"></i></button>
+    </div>
+    <form id="customer-form" onsubmit="event.preventDefault(); window.saveCustomerFromModal && window.saveCustomerFromModal();">
+      <div class="modal-body" style="padding:20px;">
+        <input type="hidden" id="cust-edit-id" />
+        
+        <div class="form-grid" style="grid-template-columns:1fr 1fr; margin-bottom:12px;">
+          <div class="form-group">
+            <label class="form-label">Customer Name <span class="required">*</span></label>
+            <input type="text" id="cust-name" class="form-control" placeholder="Full legal name" required style="font-weight:700;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mobile Number <span class="required">*</span></label>
+            <input type="tel" id="cust-mobile" class="form-control" placeholder="10-digit mobile number" required maxlength="10" style="font-weight:700;" />
+          </div>
+        </div>
+
+        <div class="form-grid" style="grid-template-columns:1fr 1fr; margin-bottom:12px;">
+          <div class="form-group">
+            <label class="form-label">Product Purchased <span class="required">*</span></label>
+            <input type="text" id="cust-product" class="form-control" placeholder="e.g. iPhone 15 Pro Max / Vivo V29" required style="font-weight:700;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date <span class="required">*</span></label>
+            <input type="date" id="cust-date" class="form-control" required style="font-weight:700; color:var(--primary);" />
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Customer Address</label>
+          <input type="text" id="cust-address" class="form-control" placeholder="Complete address detail" style="font-weight:700;" />
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Remarks / Notes</label>
+          <input type="text" id="cust-notes" class="form-control" placeholder="Optional notes" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="App.closeModal('cust-modal-overlay')">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="window.saveCustomerFromModal && window.saveCustomerFromModal()"><i class="ri-save-line"></i> Save Customer Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- MODAL 2: RECORD / EDIT CUSTOMER CREDIT -->
+<!-- ============================================ -->
+<div class="modal-overlay" id="credit-modal-overlay">
+  <div class="modal" style="max-width:580px; width:95%;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="credit-modal-title">Record Customer Credit Entry</h3>
+      <button class="icon-btn modal-close-btn" onclick="App.closeModal('credit-modal-overlay')"><i class="ri-close-line"></i></button>
+    </div>
+    <form id="credit-form" onsubmit="event.preventDefault(); window.saveCreditFromModal && window.saveCreditFromModal();">
+      <div class="modal-body" style="padding:20px;">
+        <input type="hidden" id="cred-edit-id" />
+        
+        <div class="form-grid" style="grid-template-columns:1fr 1fr; margin-bottom:12px;">
+          <div class="form-group">
+            <label class="form-label">Customer Name <span class="required">*</span></label>
+            <input type="text" id="cred-cust-name" class="form-control" placeholder="Customer full name" required style="font-weight:700;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mobile Number <span class="required">*</span></label>
+            <input type="tel" id="cred-cust-mobile" class="form-control" placeholder="10-digit mobile number" required maxlength="10" style="font-weight:700;" />
+          </div>
+        </div>
+
+        <div class="form-grid" style="grid-template-columns:1fr 1fr; margin-bottom:12px;">
+          <div class="form-group">
+            <label class="form-label">Credit Date <span class="required">*</span></label>
+            <input type="date" id="cred-date" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Payment Promised Date (Customer Tell Date) <span class="required">*</span></label>
+            <input type="date" id="cred-promised-date" class="form-control" required style="font-weight:700; color:var(--primary);" />
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Product / Device Description <span class="required">*</span></label>
+          <input type="text" id="cred-product" class="form-control" placeholder="e.g. Vivo V29 128GB" required />
+        </div>
+
+        <div class="form-grid" style="grid-template-columns:1fr 1fr; margin-bottom:12px;">
+          <div class="form-group">
+            <label class="form-label">Credit Amount (₹) <span class="required">*</span></label>
+            <input type="number" id="cred-total-amount" class="form-control" placeholder="e.g. 15000" required min="1" style="font-weight:800; color:#ef4444;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Partial Payment Done (₹)</label>
+            <input type="number" id="cred-initial-paid" class="form-control" placeholder="0" value="0" min="0" style="font-weight:800; color:#10b981;" />
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Partial Payment Date</label>
+          <input type="date" id="cred-payment-date" class="form-control" />
+        </div>
+
+        <!-- Dynamic Live Balance Calculation Preview -->
+        <div style="background:var(--bg-secondary); border:1.5px solid var(--border-color); padding:12px; border-radius:6px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:11px; color:var(--text-muted); font-weight:700;">CALCULATED BALANCE AMOUNT</div>
+            <div style="font-size:12px; color:var(--text-muted);">(Credit Amount - Partial Payment)</div>
+          </div>
+          <div style="text-align:right;">
+            <div id="cred-balance-calc-display" style="font-size:18px; font-weight:900; color:#ef4444;">₹0</div>
+            <div id="cred-account-status-badge" style="font-size:10px; font-weight:800; color:#10b981; display:none;">🟢 ACCOUNT CLEAR</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Remarks / Note</label>
+          <input type="text" id="cred-notes" class="form-control" placeholder="e.g. Promised payment by customer" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="App.closeModal('credit-modal-overlay')">Cancel</button>
+        <button type="button" class="btn btn-primary" onclick="window.saveCreditFromModal && window.saveCreditFromModal()"><i class="ri-save-line"></i> Save Credit Entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- MODAL 3: RECORD PARTIAL PAYMENT -->
+<!-- ============================================ -->
+<div class="modal-overlay" id="pay-modal-overlay">
+  <div class="modal" style="max-width:480px; width:95%;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="pay-modal-title">Record Partial Payment</h3>
+      <button class="icon-btn modal-close-btn" onclick="App.closeModal('pay-modal-overlay')"><i class="ri-close-line"></i></button>
+    </div>
+    <form id="payment-form">
+      <div class="modal-body" style="padding:20px;">
+        <input type="hidden" id="pay-credit-id" />
+        <div style="background:var(--bg-secondary); border:1px solid var(--border-color); padding:10px 14px; border-radius:6px; margin-bottom:14px; font-size:13px;" id="pay-credit-summary">
+          <!-- Summary info -->
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Payment Date <span class="required">*</span></label>
+          <input type="date" id="pay-date" class="form-control" required />
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Partial Amount Received (₹) <span class="required">*</span></label>
+          <input type="number" id="pay-amount" class="form-control" placeholder="e.g. 2000" required min="1" style="font-weight:800; font-size:16px; color:#10b981;" />
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">Payment Method</label>
+          <select id="pay-method" class="form-control">
+            <option value="Cash">Cash</option>
+            <option value="UPI / Online">UPI / Online Transfer</option>
+            <option value="Card">Bank Card</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Receipt / Payment Note</label>
+          <input type="text" id="pay-notes" class="form-control" placeholder="Optional notes" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="App.closeModal('pay-modal-overlay')">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="ri-check-double-line"></i> Confirm Payment</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- MODAL 4: VIEW FULL CUSTOMER DETAILS -->
+<!-- ============================================ -->
+<div class="modal-overlay" id="view-cust-modal">
+  <div class="modal" style="max-width:580px; width:95%;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="view-cust-title"><i class="ri-user-search-line" style="color:var(--primary);"></i> Customer Profile & Account Details</h3>
+      <button class="icon-btn modal-close-btn" onclick="App.closeModal('view-cust-modal')"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body" style="padding:20px;" id="view-cust-body">
+      <!-- Dynamic Customer Details -->
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="App.closeModal('view-cust-modal')">Close Profile</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentUser = null;
+let isAdmin = false;
+
+document.addEventListener("DOMContentLoaded", async () => {
+  AuthManager.requireAuth(false); // ACCESSIBLE TO BOTH ROLES (Staff & Admin)
+  currentUser = AuthManager.currentUser;
+  isAdmin = currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'Admin');
+  App.highlightNav("customers.html");
+
+  if (window.initFirebaseSystem) {
+    await window.initFirebaseSystem();
+  }
+
+  const todayStr = new Date().toISOString().split("T")[0];
+
+  // Date Formatter: DD/MM/YYYY
+  window.formatDDMMYYYY = (dateStr) => {
+    if (!dateStr) return "N/A";
+    const str = String(dateStr).trim();
+    if (!str) return "N/A";
+    const parts = str.split("T")[0].split("-");
+    if (parts.length === 3 && parts[0].length === 4) {
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    const d = new Date(str);
+    if (isNaN(d.getTime())) return str;
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
+
+  // Tab Switcher
+  const tabDb = document.getElementById("tab-btn-db");
+  const tabCredit = document.getElementById("tab-btn-credit");
+  const secDb = document.getElementById("section-db");
+  const secCredit = document.getElementById("section-credit");
+
+  const setActiveTab = (btn, sec) => {
+    [tabDb, tabCredit].forEach(b => { if (b) b.className = "btn btn-secondary"; });
+    [secDb, secCredit].forEach(s => { if (s) s.style.display = "none"; });
+    if (btn) btn.className = "btn btn-primary";
+    if (sec) sec.style.display = "block";
+  };
+
+  tabDb.addEventListener("click", () => {
+    setActiveTab(tabDb, secDb);
+    renderCustomerDatabase();
+  });
+  tabCredit.addEventListener("click", () => {
+    setActiveTab(tabCredit, secCredit);
+    renderCreditLedgers();
+  });
+
+  // Load Combined Customer Data (From manual db, credits, sales, and finance)
+  window.getAllCombinedCustomers = async () => {
+    let manualCustomers = [];
+    let sales = [];
+    let finance = [];
+    let credits = [];
+
+    try { manualCustomers = (await window.DB_Adapter.getCustomers()) || []; } catch(e) { console.warn(e); }
+    try { sales = (await window.DB_Adapter.getSalesEntries()) || []; } catch(e) { console.warn(e); }
+    try { finance = (await window.DB_Adapter.getFinanceRecords()) || []; } catch(e) { console.warn(e); }
+    try { credits = (await window.DB_Adapter.getCustomerCredits()) || []; } catch(e) { console.warn(e); }
+
+    const customerMap = {};
+
+    const getKey = (mobile, id) => {
+      if (mobile && typeof mobile === 'string' && mobile.trim() && mobile.trim().toUpperCase() !== 'N/A') {
+        return mobile.trim().toUpperCase();
+      }
+      return id;
+    };
+
+    // 1. Manual Saved Database Customers
+    manualCustomers.forEach(c => {
+      if (!c) return;
+      const key = getKey(c.mobileNumber, c.id);
+      customerMap[key] = {
+        id: c.id,
+        name: c.name || "Customer",
+        mobileNumber: c.mobileNumber || "N/A",
+        productPurchased: c.productPurchased || "N/A",
+        date: c.date || c.createdAt || todayStr,
+        notes: c.notes || "",
+        address: c.address || "",
+        isSavedDb: true,
+        source: "Saved Database Record",
+        totalCredit: 0,
+        paidCredit: 0,
+        balanceCredit: 0
+      };
+    });
+
+    // 2. Customer Credit Ledger Accounts (Add or accumulate metrics)
+    credits.forEach(cr => {
+      if (!cr) return;
+      const key = getKey(cr.mobileNumber, cr.customerId || cr.id);
+      if (!customerMap[key]) {
+        customerMap[key] = {
+          id: cr.customerId || cr.id,
+          name: cr.customerName || "Customer",
+          mobileNumber: cr.mobileNumber || "N/A",
+          productPurchased: cr.productName || "Credit Sale",
+          date: cr.creditDate || cr.createdAt || todayStr,
+          notes: cr.notes || "Recorded in Customer Credit Ledger",
+          address: cr.address || "",
+          isSavedDb: false,
+          source: "Credit Ledger Account",
+          totalCredit: 0,
+          paidCredit: 0,
+          balanceCredit: 0
+        };
+      }
+      customerMap[key].totalCredit += parseFloat(cr.totalCreditAmount || 0);
+      customerMap[key].paidCredit += parseFloat(cr.paidAmount || 0);
+      customerMap[key].balanceCredit += parseFloat(cr.balanceAmount || 0);
+    });
+
+    // 3. Finance Customers
+    finance.forEach(f => {
+      if (!f) return;
+      const key = getKey(f.mobileNumber, f.id);
+      if (!customerMap[key]) {
+        customerMap[key] = {
+          id: f.id,
+          name: f.customerName || "Customer",
+          mobileNumber: f.mobileNumber || "N/A",
+          productPurchased: `${f.brand || ''} ${f.model || ''}`.trim() || "Finance Purchase",
+          date: f.purchaseDate || f.createdAt || todayStr,
+          notes: "Created from Finance Record #" + (f.loanNumber || ''),
+          address: f.customerAddress || f.address || "",
+          isSavedDb: false,
+          source: "Finance Agreement #" + (f.loanNumber || ''),
+          totalCredit: 0,
+          paidCredit: 0,
+          balanceCredit: 0
+        };
+      }
+    });
+
+    // 4. Sales Customers
+    sales.forEach(s => {
+      if (!s) return;
+      const m = s.customerMobile || s.mobileNumber;
+      const name = s.customerName || s.partyName;
+      if (!m && !name && !s.id) return;
+      const key = getKey(m, s.id);
+      if (!customerMap[key]) {
+        customerMap[key] = {
+          id: s.id,
+          name: name || "Customer",
+          mobileNumber: m || "N/A",
+          productPurchased: s.deviceTitle || `${s.brand || ''} ${s.model || ''}`.trim() || "Store Sale",
+          date: s.saleDate || s.date || todayStr,
+          notes: "Created from Sales Entry",
+          address: s.customerAddress || s.address || "",
+          isSavedDb: false,
+          source: "Sales Entry",
+          totalCredit: 0,
+          paidCredit: 0,
+          balanceCredit: 0
+        };
+      }
+    });
+
+    return Object.values(customerMap);
+  };
+
+  // View Customer Profile Modal
+  window.viewCustomerDetails = async (custMobileOrId) => {
+    const customers = await getAllCombinedCustomers();
+    const c = customers.find(item => item.mobileNumber === custMobileOrId || item.id === custMobileOrId || item.name === custMobileOrId);
+    if (!c) return;
+
+    const bodyEl = document.getElementById("view-cust-body");
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div style="margin-bottom:16px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
+          <div style="font-size:20px; font-weight:900; color:var(--text-main);">${c.name}</div>
+          <div style="font-size:14px; font-weight:700; color:var(--primary); margin-top:2px;">
+            <i class="ri-phone-fill"></i> Mobile Number: ${c.mobileNumber || 'N/A'}
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+            <i class="ri-map-pin-fill"></i> Address: <span style="font-weight:700; color:var(--text-main);">${c.address || 'N/A'}</span>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+            Source: <span style="font-weight:700; color:var(--text-main);">${c.source || 'Database Record'}</span>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; font-size:13px;">
+          <div>
+            <span style="color:var(--text-muted);">Product Purchased:</span><br/>
+            <strong style="color:var(--primary); font-size:14px;">${c.productPurchased || 'N/A'}</strong>
+          </div>
+          <div>
+            <span style="color:var(--text-muted);">Purchase / Entry Date:</span><br/>
+            <strong>${formatDDMMYYYY(c.date)}</strong>
+          </div>
+        </div>
+
+        ${c.notes ? `
+          <div style="background:var(--bg-secondary); padding:10px 14px; border-radius:6px; border:1px solid var(--border-color); font-size:12px; margin-bottom:16px;">
+            <strong>Remarks / Notes:</strong> ${c.notes}
+          </div>
+        ` : ''}
+
+        <div style="border:1px solid var(--border-color); border-radius:8px; padding:12px; background:var(--card-bg); margin-bottom:16px;">
+          <div style="font-size:12px; font-weight:800; margin-bottom:8px; color:var(--primary);">CREDIT SUMMARY</div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+            <span>Total Credit Sales:</span> <strong>₹${(c.totalCredit||0).toLocaleString()}</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+            <span>Total Amount Paid:</span> <strong style="color:#10b981;">₹${(c.paidCredit||0).toLocaleString()}</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:14px; padding-top:6px; border-top:1px dashed var(--border-color);">
+            <span>Balance Outstanding:</span> <strong style="color:${c.balanceCredit === 0 ? '#10b981' : '#ef4444'};">₹${(c.balanceCredit||0).toLocaleString()}</strong>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button class="btn btn-secondary btn-sm" onclick="App.closeModal('view-cust-modal'); editCustomer('${c.id}');"><i class="ri-edit-line"></i> Edit</button>
+          ${c.isSavedDb ? `<button class="btn btn-secondary btn-sm" onclick="App.closeModal('view-cust-modal'); deleteCustomerRecord('${c.id}');" style="color:#ef4444;"><i class="ri-delete-bin-line"></i> Delete</button>` : ''}
+          <button class="btn btn-primary btn-sm" onclick="App.closeModal('view-cust-modal'); openAddCreditForCustomer('${c.name}', '${c.mobileNumber}');"><i class="ri-add-circle-line"></i> Add Credit Account</button>
+        </div>
+      `;
+    }
+    App.openModal("view-cust-modal");
+  };
+
+  // Render Master Customer Directory
+  window.renderCustomerDatabase = async () => {
+    const customerList = await getAllCombinedCustomers();
+    const query = (document.getElementById("cust-search-input")?.value || "").trim().toLowerCase();
+
+    const filtered = customerList.filter(c => {
+      if (!query) return true;
+      const name = (c.name || "").toLowerCase();
+      const mobile = (c.mobileNumber || "").toLowerCase();
+      const product = (c.productPurchased || "").toLowerCase();
+      return name.includes(query) || mobile.includes(query) || product.includes(query);
+    });
+
+    // Metrics
+    const totalCount = customerList.length;
+    const activeCreditCount = customerList.filter(c => c.balanceCredit > 0).length;
+    const totalOutstanding = customerList.reduce((s, c) => s + (c.balanceCredit || 0), 0);
+
+    if (document.getElementById("metric-total-cust")) document.getElementById("metric-total-cust").textContent = totalCount.toLocaleString();
+    if (document.getElementById("metric-credit-cust")) document.getElementById("metric-credit-cust").textContent = activeCreditCount.toLocaleString();
+    if (document.getElementById("metric-total-credit")) document.getElementById("metric-total-credit").textContent = `₹${totalOutstanding.toLocaleString()}`;
+
+    const container = document.getElementById("customer-list-container");
+    if (!container) return;
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1; padding:40px; text-align:center;">
+          <i class="ri-group-line" style="font-size:48px; color:var(--text-muted); display:block; margin-bottom:10px;"></i>
+          <div style="font-weight:600; color:var(--text-muted);">No customer records found</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Click "Add New Customer" or "Record New Credit Account" to add customer details.</div>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = filtered.map(c => `
+      <div class="glass-card" style="padding:16px; border:1px solid var(--border-color); position:relative; cursor:pointer;" onclick="viewCustomerDetails('${c.id}')">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+          <div>
+            <div style="font-weight:800; font-size:16px; color:var(--text-main);">${c.name}</div>
+            <div style="font-size:12px; color:var(--primary); font-weight:700;"><i class="ri-phone-line"></i> Mobile: <strong>${c.mobileNumber}</strong></div>
+            <div style="font-size:10px; font-weight:800; color:${c.isSavedDb ? '#10b981' : 'var(--primary)'}; margin-top:2px;">
+              ${c.isSavedDb ? '📋 SAVED IN DATABASE' : '📁 ' + c.source}
+            </div>
+          </div>
+          <div style="display:flex; gap:4px;">
+            <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); editCustomer('${c.id}')" style="padding:3px 8px; font-size:11px;" title="Edit Entry"><i class="ri-edit-line"></i> Edit</button>
+            ${isAdmin && c.isSavedDb ? `<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); deleteCustomerRecord('${c.id}')" style="padding:3px 8px; font-size:11px; color:#ef4444;" title="Delete Entry"><i class="ri-delete-bin-line"></i></button>` : ''}
+          </div>
+        </div>
+
+        <div style="font-size:12px; color:var(--text-muted); line-height:1.6; margin-bottom:12px; background:var(--bg-secondary); padding:8px 10px; border-radius:6px;">
+          <div>Product Purchased: <strong style="color:var(--text-main);">${c.productPurchased || 'N/A'}</strong></div>
+          <div>Date: <strong style="color:var(--text-main);">${formatDDMMYYYY(c.date)}</strong></div>
+          ${c.address ? `<div>Address: <strong style="color:var(--text-main);">${c.address}</strong></div>` : ''}
+        </div>
+
+        <div style="border-top:1px dashed var(--border-color); padding-top:10px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:10px; color:var(--text-muted); font-weight:600;">CREDIT OUTSTANDING</div>
+            <div style="font-weight:900; font-size:14px; color:${(c.balanceCredit || 0) > 0 ? '#ef4444' : '#10b981'};">₹${(c.balanceCredit || 0).toLocaleString()}</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); openAddCreditForCustomer('${c.name}', '${c.mobileNumber}')" style="font-size:11px; font-weight:700;">
+            <i class="ri-add-circle-line"></i> Add Credit
+          </button>
+        </div>
+      </div>
+    `).join("");
+  };
+
+  document.getElementById("cust-search-input")?.addEventListener("input", () => window.renderCustomerDatabase && window.renderCustomerDatabase());
+  document.getElementById("credit-search-input")?.addEventListener("input", () => window.renderCreditLedgers && window.renderCreditLedgers());
+
+  // Open Modal Add Customer
+  window.openAddCustomerModal = () => {
+    try {
+      const form = document.getElementById("customer-form");
+      if (form) form.reset();
+      if (document.getElementById("cust-edit-id")) document.getElementById("cust-edit-id").value = "";
+      if (document.getElementById("cust-date")) document.getElementById("cust-date").value = todayStr;
+      if (document.getElementById("cust-modal-title")) document.getElementById("cust-modal-title").textContent = "Add New Customer Database Record";
+    } catch(err) {}
+    App.openModal("cust-modal-overlay");
+  };
+
+  // Edit Customer Record
+  window.editCustomer = async (id) => {
+    try {
+      const customers = await getAllCombinedCustomers();
+      const cust = customers.find(c => c.id === id || c.mobileNumber === id);
+      if (cust) {
+        if (document.getElementById("cust-edit-id")) document.getElementById("cust-edit-id").value = cust.isSavedDb ? cust.id : "";
+        if (document.getElementById("cust-name")) document.getElementById("cust-name").value = cust.name || "";
+        if (document.getElementById("cust-mobile")) document.getElementById("cust-mobile").value = cust.mobileNumber !== "N/A" ? cust.mobileNumber : "";
+        if (document.getElementById("cust-product")) document.getElementById("cust-product").value = cust.productPurchased !== "N/A" ? cust.productPurchased : "";
+        if (document.getElementById("cust-date")) document.getElementById("cust-date").value = cust.date || todayStr;
+        if (document.getElementById("cust-address")) document.getElementById("cust-address").value = cust.address || "";
+        if (document.getElementById("cust-notes")) document.getElementById("cust-notes").value = cust.notes || "";
+        if (document.getElementById("cust-modal-title")) document.getElementById("cust-modal-title").textContent = cust.isSavedDb ? "Edit Customer Database Record" : "Add New Customer Database Record";
+      }
+    } catch(err) {
+      console.warn("Edit customer error:", err);
+    }
+    App.openModal("cust-modal-overlay");
+  };
+
+  // Delete Customer Record
+  window.deleteCustomerRecord = async (id) => {
+    if (!isAdmin) {
+      alert("Permission Denied: Only Admin users can delete customer database records.");
+      return;
+    }
+    if (!await App.confirm("Are you sure you want to delete this customer record from the database? This cannot be undone.")) return;
+    await window.DB_Adapter.deleteCustomer(id);
+
+    await window.DB_Adapter.addLog({
+      user: currentUser?.name || currentUser?.username,
+      username: currentUser?.username,
+      role: currentUser?.role || "STAFF",
+      action: "Stock Changes",
+      details: `Deleted Customer Database Record #${id}`
+    });
+
+    App.showToast("Customer database record deleted!");
+    renderCustomerDatabase();
+  };
+
+  // Attach explicit Click Listeners to buttons
+  document.getElementById("btn-add-customer")?.addEventListener("click", () => {
+    window.openAddCustomerModal();
+  });
+
+  // Global Save Customer Record Function
+  window.saveCustomerFromModal = async () => {
+    try {
+      const name = (document.getElementById("cust-name")?.value || "").trim();
+      const mobile = (document.getElementById("cust-mobile")?.value || "").trim();
+      const product = (document.getElementById("cust-product")?.value || "").trim();
+      const date = document.getElementById("cust-date")?.value || todayStr;
+      const address = (document.getElementById("cust-address")?.value || "").trim();
+      const notes = (document.getElementById("cust-notes")?.value || "").trim();
+      const editId = (document.getElementById("cust-edit-id")?.value || "").trim() || null;
+
+      if (!name) {
+        alert("Please enter the Customer Name.");
+        document.getElementById("cust-name")?.focus();
+        return;
+      }
+      if (!mobile || mobile.length < 10) {
+        alert("Please enter a valid 10-digit Mobile Number.");
+        document.getElementById("cust-mobile")?.focus();
+        return;
+      }
+      if (!product) {
+        alert("Please enter the Product Purchased.");
+        document.getElementById("cust-product")?.focus();
+        return;
+      }
+
+      const custObj = {
+        id: editId,
+        name: name,
+        mobileNumber: mobile,
+        productPurchased: product,
+        date: date,
+        address: address,
+        notes: notes
+      };
+
+      if (window.DB_Adapter && typeof window.DB_Adapter.saveCustomer === 'function') {
+        await window.DB_Adapter.saveCustomer(custObj);
+      } else {
+        let custs = JSON.parse(localStorage.getItem("inv_customers") || "[]");
+        if (!custObj.id) custObj.id = "cust_" + Date.now();
+        const idx = custs.findIndex(c => c.id === custObj.id);
+        if (idx !== -1) custs[idx] = custObj; else custs.unshift(custObj);
+        localStorage.setItem("inv_customers", JSON.stringify(custs));
+      }
+
+      App.closeModal("cust-modal-overlay");
+      App.showToast(`Customer record ${editId ? 'updated' : 'saved'} for ${name}!`);
+      await renderCustomerDatabase();
+    } catch(err) {
+      console.error("Error saving customer record:", err);
+      alert("Failed to save customer record: " + err.message);
+    }
+  };
+
+  // Save Customer Form Listener
+  document.getElementById("customer-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await window.saveCustomerFromModal();
+  });
+
+  // Live Balance Amount Calculation Listener
+  const updateCredBalanceCalc = () => {
+    const total = parseFloat(document.getElementById("cred-total-amount")?.value || 0);
+    const paid = parseFloat(document.getElementById("cred-initial-paid")?.value || 0);
+    const bal = Math.max(0, total - paid);
+    const displayEl = document.getElementById("cred-balance-calc-display");
+    const badgeEl = document.getElementById("cred-account-status-badge");
+    if (displayEl) {
+      displayEl.textContent = `₹${bal.toLocaleString()}`;
+      displayEl.style.color = bal === 0 ? "#10b981" : "#ef4444";
+    }
+    if (badgeEl) {
+      if (bal === 0 && total > 0) {
+        badgeEl.style.display = "block";
+        badgeEl.textContent = "🟢 ACCOUNT CLEAR";
+      } else {
+        badgeEl.style.display = "none";
+      }
+    }
+  };
+
+  document.getElementById("cred-total-amount")?.addEventListener("input", updateCredBalanceCalc);
+  document.getElementById("cred-initial-paid")?.addEventListener("input", updateCredBalanceCalc);
+
+  // Open Modal Add Credit
+  window.openAddCreditModal = async () => {
+    try {
+      const form = document.getElementById("credit-form");
+      if (form) form.reset();
+      if (document.getElementById("cred-edit-id")) document.getElementById("cred-edit-id").value = "";
+      if (document.getElementById("cred-date")) document.getElementById("cred-date").value = todayStr;
+      const futureDate = new Date();
+      futureDate.setDate(futureDate.getDate() + 7);
+      if (document.getElementById("cred-promised-date")) {
+        document.getElementById("cred-promised-date").value = futureDate.toISOString().split("T")[0];
+      }
+      if (document.getElementById("cred-payment-date")) document.getElementById("cred-payment-date").value = todayStr;
+      if (document.getElementById("credit-modal-title")) document.getElementById("credit-modal-title").textContent = "Record New Customer Credit";
+      updateCredBalanceCalc();
+    } catch(err) {
+      console.warn("Populating credit modal error:", err);
+    }
+    App.openModal("credit-modal-overlay");
+  };
+
+  document.getElementById("btn-add-credit")?.addEventListener("click", () => {
+    window.openAddCreditModal();
+  });
+
+  window.openAddCreditForCustomer = async (custName, custMobile) => {
+    await openAddCreditModal();
+    if (document.getElementById("cred-cust-name")) document.getElementById("cred-cust-name").value = custName || "";
+    if (document.getElementById("cred-cust-mobile")) document.getElementById("cred-cust-mobile").value = custMobile || "";
+  };
+
+  // Edit Credit Entry
+  window.editCreditRecord = async (id) => {
+    const credits = await window.DB_Adapter.getCustomerCredits();
+    const cr = credits.find(c => c.id === id);
+    if (!cr) return;
+
+    if (document.getElementById("cred-edit-id")) document.getElementById("cred-edit-id").value = cr.id;
+    if (document.getElementById("cred-cust-name")) document.getElementById("cred-cust-name").value = cr.customerName || "";
+    if (document.getElementById("cred-cust-mobile")) document.getElementById("cred-cust-mobile").value = cr.mobileNumber || "";
+    if (document.getElementById("cred-date")) document.getElementById("cred-date").value = cr.creditDate || todayStr;
+    if (document.getElementById("cred-promised-date")) document.getElementById("cred-promised-date").value = cr.promisedPayDate || cr.creditDate || todayStr;
+    if (document.getElementById("cred-product")) document.getElementById("cred-product").value = cr.productName || "";
+    if (document.getElementById("cred-total-amount")) document.getElementById("cred-total-amount").value = cr.totalCreditAmount || 0;
+    if (document.getElementById("cred-initial-paid")) document.getElementById("cred-initial-paid").value = cr.paidAmount || 0;
+    if (document.getElementById("cred-payment-date")) document.getElementById("cred-payment-date").value = cr.payments && cr.payments.length > 0 ? cr.payments[cr.payments.length - 1].date : (cr.creditDate || todayStr);
+    if (document.getElementById("cred-notes")) document.getElementById("cred-notes").value = cr.notes || "";
+    if (document.getElementById("credit-modal-title")) document.getElementById("credit-modal-title").textContent = "Edit Customer Credit Entry";
+
+    updateCredBalanceCalc();
+    App.openModal("credit-modal-overlay");
+  };
+
+  // Delete Credit Entry
+  window.deleteCreditRecord = async (id) => {
+    if (!isAdmin) {
+      alert("Permission Denied: Only Admin users can delete credit ledger records.");
+      return;
+    }
+    if (!await App.confirm("Are you sure you want to delete this customer credit record? This cannot be undone.")) return;
+    await window.DB_Adapter.deleteCustomerCredit(id);
+
+    await window.DB_Adapter.addLog({
+      user: currentUser?.name || currentUser?.username,
+      username: currentUser?.username,
+      role: currentUser?.role || "STAFF",
+      action: "Stock Changes",
+      details: `Deleted Customer Credit Record #${id}`
+    });
+
+    App.showToast("Credit record deleted!");
+    renderCreditLedgers();
+    renderCustomerDatabase();
+  };
+
+  // Global Save Credit Entry Function
+  window.saveCreditFromModal = async () => {
+    try {
+      const editId = (document.getElementById("cred-edit-id")?.value || "").trim() || null;
+      const name = (document.getElementById("cred-cust-name")?.value || "").trim();
+      const mobile = (document.getElementById("cred-cust-mobile")?.value || "").trim();
+
+      if (!name) {
+        alert("Please enter the Customer Name.");
+        document.getElementById("cred-cust-name")?.focus();
+        return;
+      }
+      if (!mobile || mobile.length < 10) {
+        alert("Please enter a valid 10-digit Mobile Number.");
+        document.getElementById("cred-cust-mobile")?.focus();
+        return;
+      }
+
+      const totalAmt = parseFloat(document.getElementById("cred-total-amount")?.value || 0);
+      if (totalAmt <= 0) {
+        alert("Please enter a valid Credit Amount.");
+        document.getElementById("cred-total-amount")?.focus();
+        return;
+      }
+
+      const initialPaid = parseFloat(document.getElementById("cred-initial-paid")?.value || 0);
+      const balance = Math.max(0, totalAmt - initialPaid);
+      const credDate = document.getElementById("cred-date")?.value || todayStr;
+      const promisedDate = document.getElementById("cred-promised-date")?.value || credDate;
+      const pDate = document.getElementById("cred-payment-date")?.value || credDate;
+      const product = (document.getElementById("cred-product")?.value || "").trim();
+      const notes = (document.getElementById("cred-notes")?.value || "").trim();
+
+      const initialPayments = initialPaid > 0 ? [{
+        id: "pay_" + Date.now(),
+        date: pDate,
+        amount: initialPaid,
+        method: "Partial Payment",
+        notes: "Payment recorded at credit entry"
+      }] : [];
+
+      const creditObj = {
+        id: editId,
+        customerName: name,
+        mobileNumber: mobile,
+        creditDate: credDate,
+        promisedPayDate: promisedDate,
+        productName: product || "Credit Purchase",
+        totalCreditAmount: totalAmt,
+        paidAmount: initialPaid,
+        balanceAmount: balance,
+        status: balance === 0 ? "Account Clear" : "Partial",
+        notes: notes,
+        payments: initialPayments,
+        createdBy: currentUser?.name || currentUser?.username
+      };
+
+      if (window.DB_Adapter && typeof window.DB_Adapter.saveCustomerCredit === 'function') {
+        await window.DB_Adapter.saveCustomerCredit(creditObj);
+      } else {
+        let credits = JSON.parse(localStorage.getItem("inv_customer_credits") || "[]");
+        if (!creditObj.id) creditObj.id = "cred_" + Date.now();
+        const idx = credits.findIndex(c => c.id === creditObj.id);
+        if (idx !== -1) credits[idx] = creditObj; else credits.unshift(creditObj);
+        localStorage.setItem("inv_customer_credits", JSON.stringify(credits));
+      }
+
+      // Also sync customer profile to saved customer database
+      try {
+        const existingCusts = (window.DB_Adapter && typeof window.DB_Adapter.getCustomers === 'function')
+          ? await window.DB_Adapter.getCustomers()
+          : JSON.parse(localStorage.getItem("inv_customers") || "[]");
+        if (!existingCusts.some(c => c && c.mobileNumber === mobile)) {
+          const newCust = {
+            id: "cust_" + Date.now(),
+            name: name,
+            mobileNumber: mobile,
+            productPurchased: product || "Credit Sale",
+            date: credDate,
+            notes: `Recorded via Credit Account entry`
+          };
+          if (window.DB_Adapter && typeof window.DB_Adapter.saveCustomer === 'function') {
+            await window.DB_Adapter.saveCustomer(newCust);
+          } else {
+            let custs = JSON.parse(localStorage.getItem("inv_customers") || "[]");
+            custs.unshift(newCust);
+            localStorage.setItem("inv_customers", JSON.stringify(custs));
+          }
+        }
+      } catch(e) { console.warn("Sync customer profile error:", e); }
+
+      App.closeModal("credit-modal-overlay");
+      App.showToast(`Credit entry ${editId ? 'updated' : 'saved'} for ${name}!`);
+      await renderCreditLedgers();
+      await renderCustomerDatabase();
+    } catch(err) {
+      console.error("Error saving credit entry:", err);
+      alert("Failed to save credit entry: " + err.message);
+    }
+  };
+
+  // Save Credit Form Listener
+  document.getElementById("credit-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await window.saveCreditFromModal();
+  });
+
+  // Render Credit Ledgers & Partial Payments Timeline
+  window.renderCreditLedgers = async () => {
+    const credits = (await window.DB_Adapter.getCustomerCredits()) || [];
+    
+    // Sort by date (newest first)
+    credits.sort((a, b) => new Date(b.creditDate || b.createdAt || 0) - new Date(a.creditDate || a.createdAt || 0));
+
+    // Calculate Summary Metrics for Tab 2
+    const totalCreditIssued = credits.reduce((s, c) => s + (parseFloat(c.totalCreditAmount) || 0), 0);
+    const totalCollected = credits.reduce((s, c) => s + (parseFloat(c.paidAmount) || 0), 0);
+    const totalDue = credits.reduce((s, c) => s + (parseFloat(c.balanceAmount) || 0), 0);
+    const activeAccounts = credits.filter(c => (parseFloat(c.balanceAmount) || 0) > 0).length;
+
+    if (document.getElementById("cred-metric-total-due")) document.getElementById("cred-metric-total-due").textContent = `₹${totalDue.toLocaleString()}`;
+    if (document.getElementById("cred-metric-collected")) document.getElementById("cred-metric-collected").textContent = `₹${totalCollected.toLocaleString()}`;
+    if (document.getElementById("cred-metric-total-credit")) document.getElementById("cred-metric-total-credit").textContent = `₹${totalCreditIssued.toLocaleString()}`;
+    if (document.getElementById("cred-metric-active-accounts")) document.getElementById("cred-metric-active-accounts").textContent = activeAccounts.toLocaleString();
+
+    const container = document.getElementById("credit-list-container");
+    if (!container) return;
+
+    const query = (document.getElementById("credit-search-input")?.value || "").trim().toLowerCase();
+
+    const filtered = credits.filter(cr => {
+      if (!query) return true;
+      const name = (cr.customerName || "").toLowerCase();
+      const mobile = (cr.mobileNumber || "").toLowerCase();
+      const product = (cr.productName || "").toLowerCase();
+      const totAmt = String(cr.totalCreditAmount || "");
+      const balAmt = String(cr.balanceAmount || "");
+      const paidAmt = String(cr.paidAmount || "");
+
+      return name.includes(query) || 
+             mobile.includes(query) || 
+             product.includes(query) || 
+             totAmt.includes(query) || 
+             balAmt.includes(query) || 
+             paidAmt.includes(query);
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="padding:40px; text-align:center;">
+          <i class="ri-hand-coin-line" style="font-size:48px; color:var(--text-muted); display:block; margin-bottom:10px;"></i>
+          <div style="font-weight:600; color:var(--text-muted);">${query ? 'No matching credit entries found' : 'No credit accounts recorded'}</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">${query ? 'Try searching with a different name, mobile, or amount.' : 'Click "Record New Credit Account" to add one.'}</div>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = filtered.map(cr => {
+      const isSettled = (cr.balanceAmount || 0) === 0;
+      const statusBadge = isSettled 
+        ? `<span class="fin-badge fin-badge-completed" style="font-weight:900;">🟢 ACCOUNT CLEAR (FULL PAID)</span>`
+        : `<span class="fin-badge fin-badge-overdue" style="font-weight:900;">🔴 BALANCE DUE: ₹${(cr.balanceAmount || 0).toLocaleString()}</span>`;
+
+      const formattedCreditDate = formatDDMMYYYY(cr.creditDate || cr.createdAt);
+      const formattedPromisedDate = formatDDMMYYYY(cr.promisedPayDate || cr.creditDate);
+
+      const paymentsHtml = cr.payments && cr.payments.length > 0 ? cr.payments.map((p, idx) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:var(--card-bg); border:1px solid var(--border-color); border-radius:6px; font-size:12px; margin-bottom:4px;">
+          <div>
+            <strong>Payment #${idx+1}</strong> — <span style="color:var(--text-muted);">${formatDDMMYYYY(p.date)}</span>
+            <span style="font-size:11px; color:var(--primary); font-weight:700; margin-left:6px;">(${p.method || 'Cash'})</span>
+            ${p.notes ? `<span style="font-size:11px; color:var(--text-muted);"> • ${p.notes}</span>` : ''}
+          </div>
+          <div style="font-weight:900; color:#10b981;">+ ₹${parseFloat(p.amount||0).toLocaleString()}</div>
+        </div>
+      `).join("") : `<div style="font-size:11px; color:var(--text-muted);">No partial payments recorded yet.</div>`;
+
+      return `
+        <div class="glass-card" style="padding:20px; border:1px solid var(--border-color); ${!isSettled ? 'border-left:4px solid #ef4444;' : 'border-left:4px solid #10b981;'}">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="font-weight:800; font-size:17px; color:var(--text-main);">${cr.customerName}</div>
+              <div style="font-size:12px; color:var(--primary); font-weight:700;"><i class="ri-phone-line"></i> Mobile: <strong>${cr.mobileNumber}</strong></div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+                Product: <strong>${cr.productName}</strong> | Credit Date: <strong>${formattedCreditDate}</strong>
+              </div>
+              <div style="font-size:12px; color:#f59e0b; font-weight:700; margin-top:2px;">
+                <i class="ri-calendar-event-line"></i> Payment Promised Date: <strong>${formattedPromisedDate}</strong>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              ${statusBadge}
+              <button class="btn btn-secondary btn-sm" onclick="editCreditRecord('${cr.id}')" style="font-size:11px; font-weight:700;"><i class="ri-edit-line"></i> Edit</button>
+              ${isAdmin ? `<button class="btn btn-secondary btn-sm" onclick="deleteCreditRecord('${cr.id}')" style="font-size:11px; font-weight:700; color:#ef4444;" title="Delete Record"><i class="ri-delete-bin-line"></i> Delete</button>` : ''}
+              ${!isSettled ? `
+                <button class="btn btn-primary btn-sm" onclick="openRecordPaymentModal('${cr.id}')" style="font-size:11px; font-weight:800;">
+                  <i class="ri-hand-heart-line"></i> Accept Partial Payment
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:12px; background:var(--bg-secondary); padding:12px; border-radius:var(--radius-md); border:1px solid var(--border-color); margin-bottom:14px;">
+            <div>
+              <div style="font-size:11px; color:var(--text-muted);">CREDIT AMOUNT</div>
+              <div style="font-weight:900; font-size:15px; color:var(--text-main);">₹${(cr.totalCreditAmount||0).toLocaleString()}</div>
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--text-muted);">PARTIAL PAYMENT PAID</div>
+              <div style="font-weight:900; font-size:15px; color:#10b981;">₹${(cr.paidAmount||0).toLocaleString()}</div>
+            </div>
+            <div>
+              <div style="font-size:11px; color:var(--text-muted);">BALANCE AMOUNT</div>
+              <div style="font-weight:900; font-size:15px; color:${isSettled ? '#10b981' : '#ef4444'};">₹${(cr.balanceAmount||0).toLocaleString()}</div>
+            </div>
+          </div>
+
+          <!-- Partial Payments Timeline -->
+          <div style="font-size:12px; font-weight:800; color:var(--text-main); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+            <i class="ri-history-line" style="color:var(--primary);"></i> Partial Payment History (${cr.payments ? cr.payments.length : 0})
+          </div>
+          ${paymentsHtml}
+        </div>
+      `;
+    }).join("");
+  };
+
+  // Open Modal Record Payment
+  window.openRecordPaymentModal = async (creditId) => {
+    const credits = await window.DB_Adapter.getCustomerCredits();
+    const cr = credits.find(c => c.id === creditId);
+    if (!cr) return;
+
+    document.getElementById("payment-form").reset();
+    document.getElementById("pay-credit-id").value = creditId;
+    document.getElementById("pay-date").value = todayStr;
+    document.getElementById("pay-modal-title").textContent = `Record Payment — ${cr.customerName}`;
+    document.getElementById("pay-credit-summary").innerHTML = `
+      <strong>Customer:</strong> ${cr.customerName} (${cr.mobileNumber})<br/>
+      <strong>Product:</strong> ${cr.productName}<br/>
+      <strong>Remaining Balance Due:</strong> <strong style="color:#ef4444; font-size:15px;">₹${(cr.balanceAmount || 0).toLocaleString()}</strong>
+    `;
+
+    App.openModal("pay-modal-overlay");
+  };
+
+  // Submit Partial Payment
+  document.getElementById("payment-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const creditId = document.getElementById("pay-credit-id").value;
+    const paymentObj = {
+      date: document.getElementById("pay-date").value,
+      amount: parseFloat(document.getElementById("pay-amount").value) || 0,
+      method: document.getElementById("pay-method").value,
+      notes: document.getElementById("pay-notes").value.trim()
+    };
+
+    const updated = await window.DB_Adapter.recordCustomerPayment(creditId, paymentObj);
+
+    await window.DB_Adapter.addLog({
+      user: currentUser?.name || currentUser?.username,
+      username: currentUser?.username,
+      role: currentUser?.role || "STAFF",
+      action: "Stock Changes",
+      details: `Recorded Partial Payment of ₹${paymentObj.amount} for ${updated?.customerName || 'Customer'} (Remaining Balance: ₹${updated?.balanceAmount || 0})`
+    });
+
+    App.closeModal("pay-modal-overlay");
+    App.showToast(`Partial payment of ₹${paymentObj.amount} recorded!`);
+    renderCreditLedgers();
+    renderCustomerDatabase();
+  });
+
+  // Initial Load with feedback
+  App.renderLoadingState("customer-list-container", "Loading Customer Directory...");
+  App.renderLoadingState("credit-list-container", "Loading Credit Ledgers...");
+
+  await renderCustomerDatabase();
+  await renderCreditLedgers();
+
+  const refreshCustomerData = async () => {
+    await renderCustomerDatabase();
+    await renderCreditLedgers();
+  };
+
+  // Realtime Database Auto-Refresh Listeners
+  if (window.DB_Adapter?.subscribe) {
+    window.DB_Adapter.subscribe('customers', refreshCustomerData);
+    window.DB_Adapter.subscribe('customer_credits', refreshCustomerData);
+  }
+
+  // Window Focus / Visibility Auto-Refresh
+  window.addEventListener("focus", refreshCustomerData);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refreshCustomerData();
+  });
+});
+</script>
+</body>
+</html>

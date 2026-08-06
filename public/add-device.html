@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add Device & Party Ledger | Mobile Hub, Modinagar</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <script src="firebase.js"></script>
+  <script src="auth.js"></script>
+  <script src="inventory.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+
+<div class="app-container">
+
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-icon">📱</div>
+      <div class="logo-text" style="font-size:16px;">Mobile <span>Hub</span>, Modinagar</div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="dashboard.html" class="nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+      <a href="inventory.html" class="nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+      <a href="add-device.html" class="nav-item active"><i class="ri-add-circle-line"></i> Add Device & Sales</a>
+      <a href="customers.html" class="nav-item"><i class="ri-user-shared-line"></i> Customer Management</a>
+      <a href="invoice.html" class="nav-item"><i class="ri-file-paper-2-line"></i> Tax Invoice Generator</a>
+      <a href="gps-attendance.html" class="nav-item"><i class="ri-map-pin-user-line"></i> GPS Attendance</a>
+      <a href="staff-attendance.html" class="nav-item"><i class="ri-calendar-check-line"></i> My Attendance</a>
+      <a href="staff-payroll.html" class="nav-item admin-only"><i class="ri-user-star-line"></i> Attendance & Payroll</a>
+      <a href="finance.html" class="nav-item"><i class="ri-bank-card-line"></i> Finance & EMI</a>
+      <a href="activity.html" class="nav-item admin-only"><i class="ri-history-line"></i> Activity Logs</a>
+      <a href="settings.html" class="nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-profile-card">
+        <div class="avatar"><i class="ri-user-3-line"></i></div>
+        <div class="user-info">
+          <div class="user-name">Loading...</div>
+          <div class="user-role">STAFF</div>
+        </div>
+        <button onclick="AuthManager.logout()" class="icon-btn" title="Logout" style="width:32px; height:32px;"><i class="ri-logout-box-r-line"></i></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    
+    <!-- Sticky Header -->
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menu-toggle-btn"><i class="ri-menu-line"></i></button>
+        <h1 class="page-title" id="form-page-title">Add Device / Sales Entry</h1>
+      </div>
+      <div class="header-actions">
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content">
+
+      <!-- Navigation Tab Switcher -->
+      <div style="display:flex; flex-wrap:wrap; gap:10px; max-width:950px; margin:0 auto 20px;">
+        <button class="btn btn-primary" id="tab-btn-add" style="flex:1; min-width:200px;">
+          <i class="ri-cellphone-line"></i> Add New Device
+        </button>
+        <button class="btn btn-secondary" id="tab-btn-sale" style="flex:1; min-width:200px;">
+          <i class="ri-shopping-cart-2-line"></i> Record Daily Sale Entry
+        </button>
+        <!-- Party Ledger is Admin Only -->
+        <button class="btn btn-secondary admin-only" id="tab-btn-ledger" style="flex:1; min-width:200px;">
+          <i class="ri-user-search-line"></i> Party Ledger (Date-Wise)
+        </button>
+      </div>
+
+      <!-- SECTION 1: ADD NEW DEVICE FORM -->
+      <div class="glass-card" id="section-add-device" style="max-width: 950px; margin:0 auto;">
+        
+        <form id="device-form">
+          <input type="hidden" id="device-id" />
+
+          <div style="margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-family:var(--font-heading); font-weight:700; font-size:18px;">
+              <i class="ri-cellphone-line" style="color:var(--primary);"></i> Device Details
+            </div>
+            <span style="font-size:12px; color:var(--text-muted);"><span class="required">*</span> Required Fields</span>
+          </div>
+
+          <div class="form-grid">
+            
+            <!-- Brand -->
+            <div class="form-group">
+              <label class="form-label">Brand <span class="required">*</span></label>
+              <input type="text" id="input-brand" class="form-control" placeholder="e.g. Apple, Samsung, OnePlus..." required autocomplete="off" />
+            </div>
+
+            <!-- Model -->
+            <div class="form-group">
+              <label class="form-label">Model <span class="required">*</span></label>
+              <input type="text" id="input-model" class="form-control" placeholder="e.g. iPhone 15 Pro, Galaxy S24..." required autocomplete="off" />
+            </div>
+
+            <!-- Variant -->
+            <div class="form-group">
+              <label class="form-label">Variant <span class="required">*</span></label>
+              <input type="text" id="input-variant" class="form-control" placeholder="e.g. 256GB Titanium" required autocomplete="off" />
+            </div>
+
+            <!-- Color -->
+            <div class="form-group">
+              <label class="form-label">Color <span class="required">*</span></label>
+              <input type="text" id="input-color" class="form-control" placeholder="e.g. Natural Titanium, Black..." required autocomplete="off" />
+            </div>
+
+            <!-- IMEI Number (Optional) -->
+            <div class="form-group">
+              <label class="form-label">IMEI Number (Optional)</label>
+              <input type="text" id="input-imei" class="form-control" placeholder="15-digit IMEI code" />
+            </div>
+
+            <!-- Purchase Date -->
+            <div class="form-group">
+              <label class="form-label">Purchase Date <span class="required">*</span></label>
+              <input type="date" id="input-purchase-date" class="form-control" required />
+            </div>
+
+            <!-- Stock Quantity -->
+            <div class="form-group">
+              <label class="form-label">Stock Quantity <span class="required">*</span></label>
+              <input type="number" id="input-stock-qty" class="form-control" min="0" value="1" required />
+            </div>
+
+            <!-- Initial Status -->
+            <div class="form-group">
+              <label class="form-label">Status <span class="required">*</span></label>
+              <select id="input-status" class="form-control" required>
+                <option value="Available">Available</option>
+                <option value="Sold">Sold</option>
+                <option value="Reserved">Reserved</option>
+                <option value="Damaged">Damaged</option>
+              </select>
+            </div>
+
+            <!-- Remarks -->
+            <div class="form-group full-width">
+              <label class="form-label">Remarks & Notes</label>
+              <textarea id="input-remarks" class="form-control" rows="3" placeholder="Condition details, warranty info, inclusions..."></textarea>
+            </div>
+
+          </div>
+
+          <!-- Form Actions -->
+          <div style="margin-top:24px; display:flex; justify-content:flex-end; gap:12px;">
+            <a href="inventory.html" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary" id="save-device-btn">
+              <i class="ri-save-line"></i> Save Device
+            </button>
+          </div>
+
+        </form>
+
+      </div>
+
+      <!-- SECTION 2: MAKE DAILY SALE ENTRY WITH SEARCHABLE STOCK PICKER -->
+      <div class="glass-card" id="section-make-sale" style="max-width: 950px; margin:0 auto; display:none;">
+        
+        <form id="sale-entry-form">
+          <div style="margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-family:var(--font-heading); font-weight:700; font-size:18px;">
+              <i class="ri-shopping-cart-2-line" style="color:var(--primary);"></i> Record Daily Sale Entry
+            </div>
+            <span style="font-size:12px; color:var(--text-muted);"><span class="required">*</span> Required Fields</span>
+          </div>
+
+          <div class="form-grid">
+            
+            <!-- Searchable Device Picker Bar -->
+            <div class="form-group full-width" style="position:relative;">
+              <label class="form-label">Search & Select Device from Stock <span class="required">*</span></label>
+              <input type="text" id="sale-device-search-input" class="form-control" placeholder="Type to search stock by Brand, Model, Variant, IMEI..." required autocomplete="off" />
+              <input type="hidden" id="sale-device-id-hidden" />
+              <div class="suggestions-dropdown" id="stock-search-dropdown"></div>
+            </div>
+
+            <!-- Selected Device Summary Box -->
+            <div class="form-group full-width" id="selected-device-summary-box" style="display:none; padding:12px 16px; border-radius:var(--radius-md); background:var(--primary-light); border:1px solid var(--primary);">
+              <div style="font-weight:700; color:var(--primary); font-size:15px;" id="sel-summary-title">Device Title</div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:2px;" id="sel-summary-sub">Stock: 0 | IMEI: N/A</div>
+            </div>
+
+            <!-- Party Name -->
+            <div class="form-group">
+              <label class="form-label">Party Name / Sold To <span class="required">*</span></label>
+              <input type="text" id="sale-party-name" class="form-control" placeholder="e.g. Rajesh Communications, Ramesh Kumar..." required autocomplete="off" />
+            </div>
+
+            <!-- Quantity Sold -->
+            <div class="form-group">
+              <label class="form-label">Quantity Sold <span class="required">*</span></label>
+              <input type="number" id="sale-qty" class="form-control" min="1" value="1" required />
+            </div>
+
+            <!-- Sale Price in INR (Optional) -->
+            <div class="form-group">
+              <label class="form-label">Sale Price (₹ INR) (Optional)</label>
+              <input type="number" step="0.01" id="sale-price" class="form-control" placeholder="0.00" />
+            </div>
+
+            <!-- Sale Date -->
+            <div class="form-group">
+              <label class="form-label">Sale Date <span class="required">*</span></label>
+              <input type="date" id="sale-date" class="form-control" required />
+            </div>
+
+            <!-- Remarks / Invoice No. -->
+            <div class="form-group full-width">
+              <label class="form-label">Invoice No. / Remarks</label>
+              <input type="text" id="sale-remarks" class="form-control" placeholder="e.g. Invoice #1042, Payment received via Cash/UPI" />
+            </div>
+
+          </div>
+
+          <!-- Submit Button -->
+          <div style="margin-top:24px; display:flex; justify-content:flex-end; gap:12px;">
+            <button type="button" class="btn btn-secondary" onclick="resetSaleForm()">Clear</button>
+            <button type="submit" class="btn btn-primary">
+              <i class="ri-checkbox-circle-line"></i> Save Sale Entry
+            </button>
+          </div>
+        </form>
+
+      </div>
+
+      <!-- SECTION 3: PARTY LEDGER (ADMIN ONLY) -->
+      <div class="glass-card admin-only" id="section-party-ledger" style="max-width: 950px; margin:0 auto; display:none;">
+        
+        <div class="section-header">
+          <div class="section-title">
+            <i class="ri-user-search-line" style="color:var(--primary);"></i> Party Ledger (Date-Wise)
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="window.print()"><i class="ri-printer-line"></i> Print Ledger</button>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin-bottom:16px;">
+          Filter by Party Name or click on any Party Name to view individual received payments, current balance due, and account statements.
+        </p>
+
+        <!-- Party Filter & Keyword Search -->
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px; align-items:center;">
+          <div style="flex:1; min-width:260px;">
+            <label class="form-label">Filter by Party Name</label>
+            <select id="ledger-party-select" class="form-control" style="font-weight:700; color:var(--primary);">
+              <option value="">-- All Party Names --</option>
+            </select>
+          </div>
+          <div style="flex:1; min-width:200px;">
+            <label class="form-label">Search Keyword</label>
+            <input type="text" id="ledger-search-input" class="form-control" placeholder="Type party, model, date..." />
+          </div>
+        </div>
+
+        <!-- Party Summary Metric Box -->
+        <div id="party-summary-box" style="display:none; padding:14px 18px; border-radius:var(--radius-md); background:var(--bg-secondary); margin-bottom:20px; border:1px solid var(--border-color);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div>
+              <div style="font-size:12px; color:var(--text-muted);">Selected Party</div>
+              <div style="font-size:18px; font-weight:800; color:var(--primary);" id="party-summary-name">Rajesh Communications</div>
+            </div>
+            <div>
+              <div style="font-size:12px; color:var(--text-muted);">Total Pieces Sold</div>
+              <div style="font-size:18px; font-weight:800;" id="party-summary-qty">0 Pieces</div>
+            </div>
+            <div>
+              <div style="font-size:12px; color:var(--text-muted);">Total Sales Billed</div>
+              <div style="font-size:18px; font-weight:800; color:#10b981;" id="party-summary-value">₹0.00</div>
+            </div>
+            <div>
+              <button class="btn btn-primary btn-sm" id="btn-open-ind-ledger"><i class="ri-file-text-line"></i> Open Account Statement & Receive Payment</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Date-Wise Party Sales Table -->
+        <div class="table-container">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Sale Date</th>
+                <th>Party Name (Click for Statement)</th>
+                <th>Device & Model</th>
+                <th>Qty Sold</th>
+                <th>Sale Price</th>
+                <th>Total Value</th>
+                <th>Invoice / Notes</th>
+                <th style="text-align:right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="party-ledger-table-body">
+              <!-- Dynamically Rendered -->
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav">
+    <a href="dashboard.html" class="bottom-nav-item"><i class="ri-dashboard-3-line"></i> Dashboard</a>
+    <a href="inventory.html" class="bottom-nav-item"><i class="ri-smartphone-line"></i> Inventory</a>
+    <a href="add-device.html" class="bottom-nav-item active"><i class="ri-add-circle-line"></i> Add</a>
+    <a href="staff-attendance.html" class="bottom-nav-item"><i class="ri-calendar-check-line"></i> Attendance</a>
+    <a href="finance.html" class="bottom-nav-item admin-only"><i class="ri-bank-card-line"></i> Finance</a>
+    <a href="activity.html" class="bottom-nav-item admin-only"><i class="ri-history-line"></i> Activity</a>
+    <a href="settings.html" class="bottom-nav-item"><i class="ri-settings-4-line"></i> Settings</a>
+  </nav>
+
+</div>
+
+<!-- MODAL 1: EDIT PARTY LEDGER SALE ENTRY -->
+<div class="modal-overlay" id="edit-sale-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Party Ledger Entry</h3>
+      <button class="icon-btn modal-close-btn"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body">
+      <form id="edit-sale-form">
+        <input type="hidden" id="edit-sale-id" />
+        
+        <div class="form-group" style="margin-bottom:14px; position:relative;">
+          <label class="form-label">Search & Change Device / Model <span class="required">*</span></label>
+          <input type="text" id="edit-sale-device-search-input" class="form-control" placeholder="Type to search model by Brand, Model, Variant..." required autocomplete="off" />
+          <input type="hidden" id="edit-sale-device-id-hidden" />
+          <input type="hidden" id="edit-sale-device-title-hidden" />
+          <div class="suggestions-dropdown" id="edit-stock-search-dropdown"></div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Party Name <span class="required">*</span></label>
+          <input type="text" id="edit-sale-party" class="form-control" required />
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Quantity Sold <span class="required">*</span></label>
+          <input type="number" id="edit-sale-qty" class="form-control" min="1" required />
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Sale Price (₹ INR)</label>
+          <input type="number" step="0.01" id="edit-sale-price" class="form-control" />
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label">Sale Date <span class="required">*</span></label>
+          <input type="date" id="edit-sale-date" class="form-control" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Invoice No. / Remarks</label>
+          <input type="text" id="edit-sale-remarks" class="form-control" />
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-close-btn">Cancel</button>
+      <button class="btn btn-primary" id="save-edit-sale-btn"><i class="ri-save-line"></i> Save Entry Updates</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 2: INDIVIDUAL PARTY ACCOUNT STATEMENT & RECEIVED PAYMENTS LEDGER -->
+<div class="modal-overlay" id="party-statement-modal">
+  <div class="modal" style="max-width:850px; width:95%;">
+    <div class="modal-header">
+      <h3 class="modal-title" id="ind-modal-party-name">Individual Party Account Ledger</h3>
+      <button class="icon-btn modal-close-btn"><i class="ri-close-line"></i></button>
+    </div>
+    <div class="modal-body" style="padding:20px;">
+      
+      <!-- Party Financial Summary Cards -->
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin-bottom:20px;">
+        <div style="padding:12px 16px; background:var(--bg-secondary); border-radius:var(--radius-md); border:1px solid var(--border-color);">
+          <div style="font-size:11px; color:var(--text-muted);">Total Sales Billed</div>
+          <div style="font-size:18px; font-weight:800; color:var(--primary);" id="ind-total-billed">₹0.00</div>
+        </div>
+        <div style="padding:12px 16px; background:var(--bg-secondary); border-radius:var(--radius-md); border:1px solid var(--border-color);">
+          <div style="font-size:11px; color:var(--text-muted);">Total Amount Received</div>
+          <div style="font-size:18px; font-weight:800; color:#10b981;" id="ind-total-received">₹0.00</div>
+        </div>
+        <div style="padding:12px 16px; background:var(--bg-secondary); border-radius:var(--radius-md); border:1px solid var(--border-color);">
+          <div style="font-size:11px; color:var(--text-muted);">Current Balance Due</div>
+          <div style="font-size:18px; font-weight:800; color:#ef4444;" id="ind-current-balance">₹0.00</div>
+        </div>
+      </div>
+
+      <!-- Record Payment Received Form (Collapsible Card) -->
+      <div style="margin-bottom:24px; padding:16px; border-radius:var(--radius-md); background:var(--card-bg); border:1px solid var(--border-color);">
+        <div style="font-weight:700; font-size:14px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+          <span><i class="ri-money-dollar-circle-line" style="color:#10b981;"></i> Record Received Amount / Payment</span>
+          <span style="font-size:11px; color:var(--text-muted);">Update party ledger credit</span>
+        </div>
+        <form id="record-payment-form" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px;">
+          <input type="hidden" id="pay-party-name" />
+          
+          <div>
+            <label class="form-label" style="font-size:11px;">Payment Date *</label>
+            <input type="date" id="pay-date" class="form-control" style="padding:8px 10px;" required />
+          </div>
+          <div>
+            <label class="form-label" style="font-size:11px;">Received Amount (₹) *</label>
+            <input type="number" step="0.01" id="pay-amount" class="form-control" placeholder="0.00" style="padding:8px 10px;" required />
+          </div>
+          <div>
+            <label class="form-label" style="font-size:11px;">Payment Mode</label>
+            <select id="pay-mode" class="form-control" style="padding:8px 10px;">
+              <option value="UPI">UPI / PhonePe / GPay</option>
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer (NEFT/RTGS)</option>
+              <option value="Cheque">Cheque</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" style="font-size:11px;">Ref / Receipt No.</label>
+            <input type="text" id="pay-ref" class="form-control" placeholder="e.g. UTR / Receipt#" style="padding:8px 10px;" />
+          </div>
+          <div style="grid-column: 1 / -1; display:flex; gap:10px; align-items:flex-end;">
+            <input type="text" id="pay-remarks" class="form-control" placeholder="Payment notes / remarks..." style="flex:1; padding:8px 10px;" />
+            <button type="submit" class="btn btn-primary btn-sm" style="padding:8px 16px; white-space:nowrap;">
+              <i class="ri-check-line"></i> Save Payment
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Chronological Account Statement Table -->
+      <div style="font-weight:700; font-size:15px; margin-bottom:10px;">
+        <i class="ri-history-line" style="color:var(--primary);"></i> Combined Statement History (Sales & Received Payments)
+      </div>
+      <div class="table-container" style="max-height:350px; overflow-y:auto;">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Particulars / Device</th>
+              <th>Billed (Dr ₹)</th>
+              <th>Received (Cr ₹)</th>
+              <th>Running Balance (₹)</th>
+              <th style="text-align:right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="ind-statement-tbody">
+            <!-- Dynamically Rendered -->
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary modal-close-btn">Close</button>
+      <button class="btn btn-primary" onclick="window.print()"><i class="ri-printer-line"></i> Print Statement</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    AuthManager.requireAuth(false);
+    App.highlightNav("add-device.html");
+
+    if (window.initFirebaseSystem) {
+      await window.initFirebaseSystem();
+    }
+
+    const items = await InventoryEngine.loadItems();
+
+    // Bind Smart Auto-Suggestions for Add Device form
+    InventoryEngine.bindAutocomplete(document.getElementById("input-brand"), "brand");
+    InventoryEngine.bindAutocomplete(document.getElementById("input-model"), "model");
+    InventoryEngine.bindAutocomplete(document.getElementById("input-variant"), "variant");
+    InventoryEngine.bindAutocomplete(document.getElementById("input-color"), "color");
+
+    // Dates default to today
+    document.getElementById("input-purchase-date").value = new Date().toISOString().split("T")[0];
+    document.getElementById("sale-date").value = new Date().toISOString().split("T")[0];
+    document.getElementById("pay-date").value = new Date().toISOString().split("T")[0];
+
+    // ----------------------------------------------------
+    // SEARCHABLE DEVICE PICKER BAR FOR SALE ENTRY
+    // ----------------------------------------------------
+    const stockSearchInput = document.getElementById("sale-device-search-input");
+    const stockHiddenId = document.getElementById("sale-device-id-hidden");
+    const stockDropdown = document.getElementById("stock-search-dropdown");
+    const summaryBox = document.getElementById("selected-device-summary-box");
+    const summaryTitle = document.getElementById("sel-summary-title");
+    const summarySub = document.getElementById("sel-summary-sub");
+
+    const availableItems = items.filter(i => i.stockQuantity > 0);
+
+    stockSearchInput.addEventListener("focus", () => showStockSuggestions(stockSearchInput.value));
+    stockSearchInput.addEventListener("input", () => {
+      stockHiddenId.value = "";
+      summaryBox.style.display = "none";
+      showStockSuggestions(stockSearchInput.value);
+    });
+
+    function showStockSuggestions(query) {
+      const q = query.toLowerCase().trim();
+      let matches = availableItems;
+
+      if (q) {
+        matches = availableItems.filter(i => {
+          return (
+            (i.brand && i.brand.toLowerCase().includes(q)) ||
+            (i.model && i.model.toLowerCase().includes(q)) ||
+            (i.variant && i.variant.toLowerCase().includes(q)) ||
+            (i.color && i.color.toLowerCase().includes(q)) ||
+            (i.imei && i.imei.toLowerCase().includes(q))
+          );
+        });
+      }
+
+      if (matches.length === 0) {
+        stockDropdown.innerHTML = `<div class="suggestion-item" style="color:var(--text-muted);">No matching available stock found</div>`;
+      } else {
+        stockDropdown.innerHTML = matches.map(item => `
+          <div class="suggestion-item" data-id="${item.id}" style="padding:10px 14px; border-bottom:1px solid var(--border-color);">
+            <div style="font-weight:700;">${item.brand} ${item.model} (${item.variant})</div>
+            <div style="font-size:11px; color:var(--text-muted);">Color: ${item.color} | Available Stock: <strong style="color:var(--primary);">${item.stockQuantity} Units</strong></div>
+          </div>
+        `).join("");
+      }
+      stockDropdown.style.display = "block";
+    }
+
+    stockDropdown.addEventListener("click", (e) => {
+      const itemEl = e.target.closest(".suggestion-item");
+      if (itemEl && itemEl.getAttribute("data-id")) {
+        const id = itemEl.getAttribute("data-id");
+        const selected = availableItems.find(i => i.id === id);
+        if (selected) {
+          stockHiddenId.value = selected.id;
+          stockSearchInput.value = `${selected.brand} ${selected.model} (${selected.variant} - ${selected.color})`;
+          summaryTitle.textContent = `${selected.brand} ${selected.model} (${selected.variant})`;
+          summarySub.textContent = `Color: ${selected.color} | Available Stock: ${selected.stockQuantity} Units | IMEI: ${selected.imei || 'N/A'}`;
+          summaryBox.style.display = "block";
+        }
+        stockDropdown.style.display = "none";
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!stockSearchInput.contains(e.target) && !stockDropdown.contains(e.target)) {
+        stockDropdown.style.display = "none";
+      }
+    });
+
+    window.resetSaleForm = () => {
+      document.getElementById("sale-entry-form").reset();
+      stockHiddenId.value = "";
+      summaryBox.style.display = "none";
+      document.getElementById("sale-date").value = new Date().toISOString().split("T")[0];
+    };
+
+    // ----------------------------------------------------
+    // PARTY NAME AUTOCOMPLETE
+    // ----------------------------------------------------
+    const existingSales = await window.DB_Adapter.getSalesEntries();
+    const partyNamesSet = new Map();
+    existingSales.forEach(s => {
+      if (s.partyName) {
+        const upper = s.partyName.trim().replace(/\s+/g, ' ').toUpperCase();
+        if (!partyNamesSet.has(upper)) partyNamesSet.set(upper, upper);
+      }
+    });
+    const partyNames = Array.from(partyNamesSet.values()).sort();
+    const partyInput = document.getElementById("sale-party-name");
+
+    let partyDropdown = document.createElement("div");
+    partyDropdown.className = "suggestions-dropdown";
+    partyInput.parentElement.appendChild(partyDropdown);
+
+    partyInput.addEventListener("input", () => {
+      const q = partyInput.value.toLowerCase().trim();
+      const matches = partyNames.filter(name => name.toLowerCase().includes(q));
+      if (matches.length > 0 && q) {
+        partyDropdown.innerHTML = matches.map(m => `<div class="suggestion-item">${m}</div>`).join("");
+        partyDropdown.style.display = "block";
+      } else {
+        partyDropdown.style.display = "none";
+      }
+    });
+
+    partyDropdown.addEventListener("click", (e) => {
+      if (e.target.classList.contains("suggestion-item")) {
+        partyInput.value = e.target.textContent;
+        partyDropdown.style.display = "none";
+      }
+    });
+
+    // ----------------------------------------------------
+    // EDIT MODAL SEARCHABLE MODEL PICKER
+    // ----------------------------------------------------
+    const editSearchInput = document.getElementById("edit-sale-device-search-input");
+    const editHiddenId = document.getElementById("edit-sale-device-id-hidden");
+    const editHiddenTitle = document.getElementById("edit-sale-device-title-hidden");
+    const editSearchDropdown = document.getElementById("edit-stock-search-dropdown");
+
+    editSearchInput.addEventListener("focus", () => showEditStockSuggestions(editSearchInput.value));
+    editSearchInput.addEventListener("input", () => {
+      editHiddenTitle.value = editSearchInput.value;
+      showEditStockSuggestions(editSearchInput.value);
+    });
+
+    function showEditStockSuggestions(query) {
+      const q = query.toLowerCase().trim();
+      let matches = items;
+
+      if (q) {
+        matches = items.filter(i => {
+          return (
+            (i.brand && i.brand.toLowerCase().includes(q)) ||
+            (i.model && i.model.toLowerCase().includes(q)) ||
+            (i.variant && i.variant.toLowerCase().includes(q)) ||
+            (i.color && i.color.toLowerCase().includes(q))
+          );
+        });
+      }
+
+      if (matches.length === 0) {
+        editSearchDropdown.innerHTML = `<div class="suggestion-item" style="color:var(--text-muted);">Use custom text: "${query}"</div>`;
+      } else {
+        editSearchDropdown.innerHTML = matches.map(item => {
+          const title = `${item.brand} ${item.model} (${item.variant} - ${item.color})`;
+          return `
+            <div class="suggestion-item" data-id="${item.id}" data-title="${title}" style="padding:10px 14px; border-bottom:1px solid var(--border-color);">
+              <div style="font-weight:700;">${title}</div>
+              <div style="font-size:11px; color:var(--text-muted);">Stock Qty: ${item.stockQuantity}</div>
+            </div>
+          `;
+        }).join("");
+      }
+      editSearchDropdown.style.display = "block";
+    }
+
+    editSearchDropdown.addEventListener("click", (e) => {
+      const itemEl = e.target.closest(".suggestion-item");
+      if (itemEl) {
+        const id = itemEl.getAttribute("data-id") || "";
+        const title = itemEl.getAttribute("data-title") || editSearchInput.value;
+        editHiddenId.value = id;
+        editHiddenTitle.value = title;
+        editSearchInput.value = title;
+        editSearchDropdown.style.display = "none";
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!editSearchInput.contains(e.target) && !editSearchDropdown.contains(e.target)) {
+        editSearchDropdown.style.display = "none";
+      }
+    });
+
+    // ----------------------------------------------------
+    // MAIN PARTY LEDGER ENGINE
+    // ----------------------------------------------------
+    const ledgerPartySelect = document.getElementById("ledger-party-select");
+    const ledgerSearchInput = document.getElementById("ledger-search-input");
+    const partySummaryBox = document.getElementById("party-summary-box");
+    const partySummaryName = document.getElementById("party-summary-name");
+    const partySummaryQty = document.getElementById("party-summary-qty");
+    const partySummaryValue = document.getElementById("party-summary-value");
+    const ledgerTbody = document.getElementById("party-ledger-table-body");
+    const btnOpenIndLedger = document.getElementById("btn-open-ind-ledger");
+
+    const updateLedgerPartyDropdown = (sales) => {
+      const currentSelected = ledgerPartySelect.value;
+      const partyMap = new Map();
+      sales.forEach(s => {
+        if (s.partyName) {
+          const upper = s.partyName.trim().replace(/\s+/g, ' ').toUpperCase();
+          if (!partyMap.has(upper)) partyMap.set(upper, upper);
+        }
+      });
+      const uniqueParties = Array.from(partyMap.values()).sort();
+      
+      ledgerPartySelect.innerHTML = `<option value="">-- All Party Names (${uniqueParties.length}) --</option>` +
+        uniqueParties.map(p => `<option value="${p}">${p}</option>`).join("");
+
+      if (currentSelected && uniqueParties.includes(currentSelected.toUpperCase())) {
+        ledgerPartySelect.value = currentSelected.toUpperCase();
+      }
+    };
+
+    const renderPartyLedger = async () => {
+      if (!AuthManager.isAdmin()) return;
+
+      const sales = await window.DB_Adapter.getSalesEntries();
+      
+      if (ledgerPartySelect.options.length <= 1) {
+        updateLedgerPartyDropdown(sales);
+      }
+
+      const selectedParty = ledgerPartySelect.value;
+      const q = ledgerSearchInput.value.toLowerCase().trim();
+
+      let filteredSales = [...sales];
+
+      if (selectedParty) {
+        filteredSales = filteredSales.filter(s => (s.partyName || "").toUpperCase() === selectedParty.toUpperCase());
+      }
+
+      if (q) {
+        filteredSales = filteredSales.filter(s => {
+          return (
+            (s.partyName && s.partyName.toLowerCase().includes(q)) ||
+            (s.deviceTitle && s.deviceTitle.toLowerCase().includes(q)) ||
+            (s.remarks && s.remarks.toLowerCase().includes(q)) ||
+            (s.saleDate && s.saleDate.includes(q))
+          );
+        });
+      }
+
+      filteredSales.sort((a, b) => new Date(b.saleDate || b.timestamp) - new Date(a.saleDate || a.timestamp));
+
+      if (selectedParty) {
+        const totalQty = filteredSales.reduce((sum, s) => sum + (parseInt(s.quantitySold, 10) || 0), 0);
+        const totalVal = filteredSales.reduce((sum, s) => sum + ((parseFloat(s.salePrice) || 0) * (parseInt(s.quantitySold, 10) || 0)), 0);
+
+        partySummaryName.textContent = selectedParty;
+        partySummaryQty.textContent = `${totalQty} Pieces Sold`;
+        partySummaryValue.textContent = `₹${totalVal.toLocaleString()}`;
+        partySummaryBox.style.display = "block";
+
+        btnOpenIndLedger.onclick = () => openIndividualPartyLedger(selectedParty);
+      } else {
+        partySummaryBox.style.display = "none";
+      }
+
+      if (filteredSales.length === 0) {
+        ledgerTbody.innerHTML = `<tr><td colspan="8"><div class="empty-state">No sales recorded for this selection.</div></td></tr>`;
+        return;
+      }
+
+      ledgerTbody.innerHTML = filteredSales.map(s => {
+        const totalLineVal = (parseFloat(s.salePrice) || 0) * (parseInt(s.quantitySold, 10) || 0);
+        return `
+          <tr>
+            <td><strong style="color:var(--primary);">${s.saleDate || '-'}</strong></td>
+            <td>
+              <a href="javascript:void(0)" onclick="openIndividualPartyLedger('${s.partyName}')" style="color:var(--primary); font-weight:700; text-decoration:underline;">
+                ${s.partyName}
+              </a>
+            </td>
+            <td style="font-size:13px;">${s.deviceTitle}</td>
+            <td style="font-weight:800; font-size:15px;">${s.quantitySold}</td>
+            <td>${s.salePrice ? '₹' + parseFloat(s.salePrice).toLocaleString() : 'N/A'}</td>
+            <td style="font-weight:700; color:#10b981;">${totalLineVal > 0 ? '₹' + totalLineVal.toLocaleString() : 'N/A'}</td>
+            <td style="font-size:12px; color:var(--text-muted);">${s.remarks || '-'}</td>
+            <td style="text-align:right;">
+              <div class="table-actions" style="justify-content:flex-end;">
+                <button class="action-btn" onclick="openIndividualPartyLedger('${s.partyName}')" title="View Account Ledger & Receive Payment"><i class="ri-file-text-line"></i></button>
+                <button class="action-btn" onclick="openEditSaleModal('${s.id}')" title="Edit Entry"><i class="ri-pencil-line"></i></button>
+                <button class="action-btn danger" onclick="deleteSaleEntry('${s.id}')" title="Delete Entry"><i class="ri-delete-bin-line"></i></button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    };
+
+    ledgerPartySelect?.addEventListener("change", () => renderPartyLedger());
+    ledgerSearchInput?.addEventListener("input", () => renderPartyLedger());
+
+    // ----------------------------------------------------
+    // INDIVIDUAL PARTY STATEMENT & RECEIVED PAYMENTS ENGINE
+    // ----------------------------------------------------
+    window.openIndividualPartyLedger = async (partyName) => {
+      document.getElementById("ind-modal-party-name").textContent = `${partyName} — Account Statement`;
+      document.getElementById("pay-party-name").value = partyName;
+      document.getElementById("record-payment-form").reset();
+      document.getElementById("pay-date").value = new Date().toISOString().split("T")[0];
+
+      await renderIndividualPartyStatement(partyName);
+      App.openModal("party-statement-modal");
+    };
+
+    async function renderIndividualPartyStatement(partyName) {
+      const sales = await window.DB_Adapter.getSalesEntries();
+      const payments = await window.DB_Adapter.getPartyPayments();
+
+      const partySales = sales.filter(s => s.partyName === partyName);
+      const partyPayments = payments.filter(p => p.partyName === partyName);
+
+      const totalBilled = partySales.reduce((sum, s) => sum + ((parseFloat(s.salePrice) || 0) * (parseInt(s.quantitySold, 10) || 0)), 0);
+      const totalReceived = partyPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+      const currentBalance = totalBilled - totalReceived;
+
+      document.getElementById("ind-total-billed").textContent = `₹${totalBilled.toLocaleString()}`;
+      document.getElementById("ind-total-received").textContent = `₹${totalReceived.toLocaleString()}`;
+      
+      const balEl = document.getElementById("ind-current-balance");
+      balEl.textContent = `₹${currentBalance.toLocaleString()}`;
+      balEl.style.color = currentBalance > 0 ? "#ef4444" : "#10b981";
+
+      const transactions = [];
+
+      partySales.forEach(s => {
+        const val = (parseFloat(s.salePrice) || 0) * (parseInt(s.quantitySold, 10) || 0);
+        transactions.push({
+          id: s.id,
+          date: s.saleDate || s.timestamp,
+          type: "SALE_BILL",
+          particulars: `${s.deviceTitle} (Qty: ${s.quantitySold})`,
+          debit: val,
+          credit: 0,
+          remarks: s.remarks || "Sale Bill",
+          isPayment: false
+        });
+      });
+
+      partyPayments.forEach(p => {
+        const val = parseFloat(p.amount) || 0;
+        transactions.push({
+          id: p.id,
+          date: p.paymentDate || p.timestamp,
+          type: "PAYMENT_RECEIVED",
+          particulars: `Payment Received (${p.paymentMode || 'Cash'})${p.referenceNo ? ' - Ref: ' + p.referenceNo : ''}`,
+          debit: 0,
+          credit: val,
+          remarks: p.remarks || "Received Amount",
+          isPayment: true
+        });
+      });
+
+      transactions.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      let runningBal = 0;
+      transactions.forEach(t => {
+        runningBal += (t.debit - t.credit);
+        t.runningBalance = runningBal;
+      });
+
+      transactions.reverse();
+
+      const tbody = document.getElementById("ind-statement-tbody");
+      if (transactions.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">No transaction records found for ${partyName}.</div></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = transactions.map(t => `
+        <tr>
+          <td style="font-size:12px; font-weight:700;">${t.date.split("T")[0]}</td>
+          <td>
+            <span class="badge ${t.isPayment ? 'badge-available' : 'badge-sold'}">
+              ${t.isPayment ? 'CREDIT' : 'DEBIT'}
+            </span>
+          </td>
+          <td style="font-size:13px; font-weight:600;">${t.particulars}</td>
+          <td style="color:#ef4444; font-weight:700;">${t.debit > 0 ? '₹' + t.debit.toLocaleString() : '-'}</td>
+          <td style="color:#10b981; font-weight:700;">${t.credit > 0 ? '₹' + t.credit.toLocaleString() : '-'}</td>
+          <td style="font-weight:800;">₹${t.runningBalance.toLocaleString()}</td>
+          <td style="text-align:right;">
+            ${t.isPayment ? `
+              <button class="action-btn danger" onclick="deletePartyPayment('${t.id}', '${partyName}')" title="Delete Payment"><i class="ri-delete-bin-line"></i></button>
+            ` : '-'}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    // Submit Record Payment Form
+    document.getElementById("record-payment-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const partyName = document.getElementById("pay-party-name").value;
+      const amount = parseFloat(document.getElementById("pay-amount").value) || 0;
+      const paymentDate = document.getElementById("pay-date").value;
+      const paymentMode = document.getElementById("pay-mode").value;
+      const referenceNo = document.getElementById("pay-ref").value.trim();
+      const remarks = document.getElementById("pay-remarks").value.trim();
+
+      if (!partyName || amount <= 0) {
+        alert("Please enter a valid payment amount.");
+        return;
+      }
+
+      const paymentObj = {
+        partyName,
+        amount,
+        paymentDate,
+        paymentMode,
+        referenceNo,
+        remarks,
+        recordedBy: window.AuthManager.currentUser?.name || "Admin"
+      };
+
+      await window.DB_Adapter.savePartyPayment(paymentObj);
+
+      await window.DB_Adapter.addLog({
+        user: window.AuthManager.currentUser?.name || "Admin",
+        username: window.AuthManager.currentUser?.username || "admin",
+        role: "Admin",
+        action: "Stock Changes",
+        details: `Recorded Payment Received from "${partyName}": ₹${amount.toLocaleString()} (${paymentMode})`
+      });
+
+      App.showToast(`Received Payment of ₹${amount.toLocaleString()} recorded for ${partyName}!`);
+      document.getElementById("record-payment-form").reset();
+      document.getElementById("pay-party-name").value = partyName;
+      document.getElementById("pay-date").value = new Date().toISOString().split("T")[0];
+
+      await renderIndividualPartyStatement(partyName);
+      renderPartyLedger();
+    });
+
+    // Delete Party Payment
+    window.deletePartyPayment = async (payId, partyName) => {
+      if (await App.confirm("Delete this payment transaction record?")) {
+        await window.DB_Adapter.deletePartyPayment(payId);
+        App.showToast("Payment record deleted.");
+        await renderIndividualPartyStatement(partyName);
+        renderPartyLedger();
+      }
+    };
+
+    // EDIT SALE ENTRY MODAL HANDLER
+    window.openEditSaleModal = async (saleId) => {
+      const sales = await window.DB_Adapter.getSalesEntries();
+      const sale = sales.find(s => s.id === saleId);
+      if (!sale) return;
+
+      document.getElementById("edit-sale-id").value = sale.id;
+      editHiddenId.value = sale.deviceId || "";
+      editHiddenTitle.value = sale.deviceTitle || "";
+      editSearchInput.value = sale.deviceTitle || "";
+
+      document.getElementById("edit-sale-party").value = sale.partyName || "";
+      document.getElementById("edit-sale-qty").value = sale.quantitySold || 1;
+      document.getElementById("edit-sale-price").value = sale.salePrice || "";
+      document.getElementById("edit-sale-date").value = sale.saleDate || new Date().toISOString().split("T")[0];
+      document.getElementById("edit-sale-remarks").value = sale.remarks || "";
+
+      App.openModal("edit-sale-modal");
+    };
+
+    document.getElementById("save-edit-sale-btn")?.addEventListener("click", async () => {
+      const saleId = document.getElementById("edit-sale-id").value;
+      const party = document.getElementById("edit-sale-party").value.trim();
+      const qty = parseInt(document.getElementById("edit-sale-qty").value, 10) || 1;
+      const price = parseFloat(document.getElementById("edit-sale-price").value) || 0;
+      const date = document.getElementById("edit-sale-date").value;
+      const remarks = document.getElementById("edit-sale-remarks").value.trim();
+
+      const selectedDevId = editHiddenId.value;
+      const selectedDevTitle = editSearchInput.value.trim() || editHiddenTitle.value || "Device";
+
+      if (!party) {
+        alert("Please enter Party Name.");
+        return;
+      }
+
+      const sales = await window.DB_Adapter.getSalesEntries();
+      const targetSale = sales.find(s => s.id === saleId);
+      if (!targetSale) return;
+
+      const updatedSale = {
+        ...targetSale,
+        partyName: party,
+        deviceId: selectedDevId,
+        deviceTitle: selectedDevTitle,
+        quantitySold: qty,
+        salePrice: price,
+        saleDate: date,
+        remarks: remarks
+      };
+
+      await window.DB_Adapter.saveSaleEntry(updatedSale);
+
+      await window.DB_Adapter.addLog({
+        user: window.AuthManager.currentUser?.name || "Admin",
+        username: window.AuthManager.currentUser?.username || "admin",
+        role: "Admin",
+        action: "Stock Changes",
+        details: `Edited Party Ledger entry for "${party}": ${selectedDevTitle} (Qty: ${qty})`
+      });
+
+      App.closeModal("edit-sale-modal");
+      App.showToast("Party Ledger entry updated!");
+      renderPartyLedger();
+    });
+
+    // DELETE SALE ENTRY HANDLER
+    window.deleteSaleEntry = async (saleId) => {
+      if (!AuthManager.isAdmin()) return;
+
+      const sales = await window.DB_Adapter.getSalesEntries();
+      const sale = sales.find(s => s.id === saleId);
+      if (!sale) return;
+
+      if (await App.confirm(`Are you sure you want to delete this sale entry for "${sale.partyName}" (${sale.deviceTitle})?`)) {
+        try {
+          await window.DB_Adapter.deleteSaleEntry(saleId);
+
+          await window.DB_Adapter.addLog({
+            user: window.AuthManager.currentUser?.name || "Admin",
+            username: window.AuthManager.currentUser?.username || "admin",
+            role: "Admin",
+            action: "Stock Changes",
+            details: `Deleted Party Ledger entry for "${sale.partyName}": ${sale.deviceTitle}`
+          });
+
+          App.showToast("Party Ledger entry deleted!");
+          renderPartyLedger();
+        } catch (err) {
+          alert(err.message);
+        }
+      }
+    };
+
+    // ----------------------------------------------------
+    // TAB SWITCHER
+    // ----------------------------------------------------
+    const tabAdd = document.getElementById("tab-btn-add");
+    const tabSale = document.getElementById("tab-btn-sale");
+    const tabLedger = document.getElementById("tab-btn-ledger");
+    const secAdd = document.getElementById("section-add-device");
+    const secSale = document.getElementById("section-make-sale");
+    const secLedger = document.getElementById("section-party-ledger");
+
+    const setActiveTab = (btn, sec, title) => {
+      [tabAdd, tabSale, tabLedger].forEach(b => { if(b) b.className = "btn btn-secondary"; });
+      [secAdd, secSale, secLedger].forEach(s => { if(s) s.style.display = "none"; });
+      if (btn) btn.className = "btn btn-primary";
+      if (sec) sec.style.display = "block";
+      document.getElementById("form-page-title").textContent = title;
+    };
+
+    tabAdd.addEventListener("click", () => setActiveTab(tabAdd, secAdd, "Add New Inventory Device"));
+    tabSale.addEventListener("click", () => setActiveTab(tabSale, secSale, "Record Daily Sale Entry"));
+    tabLedger?.addEventListener("click", () => {
+      if (!AuthManager.isAdmin()) {
+        alert("Access Denied: Party Ledger is accessible to Admin only.");
+        return;
+      }
+      setActiveTab(tabLedger, secLedger, "Party Ledger");
+      renderPartyLedger();
+    });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("mode") === "sale") {
+      tabSale.click();
+    } else if (urlParams.get("mode") === "ledger" && AuthManager.isAdmin()) {
+      tabLedger.click();
+    }
+
+    // Submit Add Device Form
+    document.getElementById("device-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const deviceData = {
+        id: document.getElementById("device-id").value || undefined,
+        brand: document.getElementById("input-brand").value.trim(),
+        model: document.getElementById("input-model").value.trim(),
+        variant: document.getElementById("input-variant").value.trim(),
+        color: document.getElementById("input-color").value.trim(),
+        imei: document.getElementById("input-imei").value.trim(),
+        purchaseDate: document.getElementById("input-purchase-date").value,
+        stockQuantity: parseInt(document.getElementById("input-stock-qty").value, 10) || 0,
+        status: document.getElementById("input-status").value,
+        remarks: document.getElementById("input-remarks").value.trim()
+      };
+
+      try {
+        await InventoryEngine.saveDevice(deviceData);
+        App.showToast("New device added to inventory!");
+        setTimeout(() => window.location.href = "inventory.html", 1000);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    // Submit Daily Sale Entry Form
+    document.getElementById("sale-entry-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const deviceId = stockHiddenId.value;
+      const partyName = partyInput.value.trim();
+      const qtySold = parseInt(document.getElementById("sale-qty").value, 10) || 1;
+      const salePrice = parseFloat(document.getElementById("sale-price").value) || 0;
+      const saleDate = document.getElementById("sale-date").value;
+      const remarks = document.getElementById("sale-remarks").value.trim();
+
+      if (!deviceId) {
+        alert("Please search and select a device from stock.");
+        return;
+      }
+      if (!partyName) {
+        alert("Please enter Party Name.");
+        return;
+      }
+
+      const targetDevice = items.find(i => i.id === deviceId);
+      if (!targetDevice) {
+        alert("Selected device not found in inventory.");
+        return;
+      }
+
+      if (targetDevice.stockQuantity < qtySold) {
+        alert(`Insufficient stock! Only ${targetDevice.stockQuantity} units available.`);
+        return;
+      }
+
+      // Update stock
+      const newStock = targetDevice.stockQuantity - qtySold;
+      const newStatus = newStock === 0 ? "Sold" : targetDevice.status;
+
+      await window.DB_Adapter.saveItem({
+        ...targetDevice,
+        stockQuantity: newStock,
+        status: newStatus
+      });
+
+      // Save Sale Entry
+      const deviceTitle = `${targetDevice.brand} ${targetDevice.model} (${targetDevice.variant} - ${targetDevice.color})`;
+      const saleObj = {
+        partyName,
+        deviceId,
+        deviceTitle,
+        quantitySold: qtySold,
+        salePrice,
+        saleDate,
+        remarks,
+        recordedBy: window.AuthManager.currentUser?.name || "Staff"
+      };
+
+      await window.DB_Adapter.saveSaleEntry(saleObj);
+
+      // Audit Log
+      await window.DB_Adapter.addLog({
+        user: window.AuthManager.currentUser?.name || "Staff",
+        username: window.AuthManager.currentUser?.username || "staff",
+        role: window.AuthManager.currentUser?.role || "Staff",
+        action: "Stock Changes",
+        details: `Daily Sale Entry to "${partyName}": ${deviceTitle} (Qty: ${qtySold}, Price: ₹${salePrice})`
+      });
+
+      App.showToast(`Sale Entry recorded for ${partyName}!`);
+      resetSaleForm();
+    });
+  });
+</script>
+</body>
+</html>
